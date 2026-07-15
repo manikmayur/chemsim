@@ -505,6 +505,21 @@ label.check input { accent-color: var(--amber); }
 }
 .dgap { padding: 3px 0 3px 30px; font-size: 10.5px; }
 
+/* complex library chips */
+.complex-lib { display: flex; flex-wrap: wrap; gap: 7px; }
+.cx-chip {
+  display: inline-flex; align-items: center; gap: 7px;
+  background: var(--bg0); border: 1px solid var(--hairline); border-radius: 6px;
+  padding: 6px 10px; cursor: pointer; transition: all .13s;
+  font-family: var(--font-mono); font-size: 12.5px; color: var(--ink2);
+}
+.cx-chip:hover { border-color: var(--amber-dim); color: var(--ink); transform: translateY(-1px); }
+.cx-chip.active { border-color: var(--amber); background: var(--amber-glow); color: var(--ink); }
+.cx-chip .cx-sw {
+  width: 13px; height: 13px; border-radius: 50%; flex-shrink: 0;
+  border: 1px solid rgba(255,255,255,.3);
+}
+
 /* ---------------- periodic table ---------------- */
 .ptable-toolbar {
   display: flex; align-items: center; gap: 20px; flex-wrap: wrap; margin-bottom: 16px;

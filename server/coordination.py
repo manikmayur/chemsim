@@ -213,7 +213,11 @@ def options():
         "metals": [{"id": k, **v} for k, v in METALS.items()],
         "ligands": [{"id": k, **v} for k, v in LIGANDS.items()],
         "spectrochemicalSeries": SPECTROCHEMICAL,
-        "pairs": [{"metal": m, "ligand": l} for (m, l) in COMPLEXES],
+        "pairs": [{"metal": m, "ligand": l,
+                   "formula": c["formula"], "color": c["color"],
+                   "colorName": c["colorName"], "logKf": c["logKf"],
+                   "metalName": METALS[m]["name"]}
+                  for (m, l), c in COMPLEXES.items()],
     }
 
 

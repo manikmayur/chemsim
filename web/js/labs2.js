@@ -367,11 +367,43 @@ async function initCoordination() {
     } catch (e) { $("coCard").innerHTML = `<p class="placeholder">${e.message}</p>`; }
   }
 
-  mSel.onchange = () => { refreshLigands(); build(); };
-  lSel.onchange = build;
+  function loadComplex(metalId, ligandId) {
+    mSel.value = metalId;
+    refreshLigands();
+    lSel.value = ligandId;
+    build();
+    document.getElementById("coCard").scrollIntoView({ behavior: "smooth", block: "nearest" });
+    highlightLib(metalId, ligandId);
+  }
+
+  function highlightLib(metalId, ligandId) {
+    document.querySelectorAll("#coLib .cx-chip").forEach(chip =>
+      chip.classList.toggle("active", chip.dataset.m === metalId && chip.dataset.l === ligandId));
+  }
+
+  function renderLibrary() {
+    $("coLibCount").textContent = opts.pairs.length;
+    // group chips by metal, in the metal-dropdown order
+    const order = opts.metals.map(m => m.id);
+    const sorted = [...opts.pairs].sort((a, b) =>
+      order.indexOf(a.metal) - order.indexOf(b.metal));
+    $("coLib").innerHTML = sorted.map(p => `
+      <button class="cx-chip" data-m="${p.metal}" data-l="${p.ligand}"
+        title="${p.metalName} + ${p.ligand} — ${p.colorName}${p.logKf != null ? ", log Kf " + p.logKf : ""}">
+        <span class="cx-sw" style="background:${p.color}"></span>
+        <span class="cx-f">${p.formula}</span>
+      </button>`).join("");
+    $("coLib").querySelectorAll(".cx-chip").forEach(chip =>
+      chip.onclick = () => loadComplex(chip.dataset.m, chip.dataset.l));
+  }
+
+  mSel.onchange = () => { refreshLigands(); build(); highlightLib(mSel.value, lSel.value); };
+  lSel.onchange = () => { build(); highlightLib(mSel.value, lSel.value); };
   $("coM").oninput = build; $("coL").oninput = build;
   $("coBuild").onclick = build;
+  renderLibrary();
   refreshLigands(); build();
+  highlightLib(mSel.value, lSel.value);
 }
 
 /* ============================ 11 POLYMERS ============================ */
