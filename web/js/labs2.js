@@ -712,5 +712,156 @@ async function initQualTests() {
   fillSel(); run();
 }
 
+/* ============================ 15 PERIODIC TABLE ============================ */
+async function initPTable() {
+  const data = await api.get("/api/elements");
+  const els = data.elements;
+  const cats = data.categories;
+  const grid = $("ptable");
+
+  // hover tooltip element
+  let tip = document.querySelector(".pt-tip");
+  if (!tip) { tip = document.createElement("div"); tip.className = "pt-tip"; document.body.appendChild(tip); }
+
+  const phaseColor = { solid: "#7bbf7b", liquid: "#4ab0d9", gas: "#e8a13c", unknown: "#8a8f9c" };
+  const blockColor = { s: "#e8663c", p: "#4a90d9", d: "#e2c14a", f: "#d06fb0" };
+
+  function seqColor(v, lo, hi) {
+    if (v == null) return "#3a4150";
+    const t = Math.max(0, Math.min(1, (v - lo) / (hi - lo)));
+    // amber sequential ramp on the dark surface
+    const c1 = [42, 52, 66], c2 = [255, 180, 84];
+    const mix = c1.map((a, i) => Math.round(a + (c2[i] - a) * t));
+    return `rgb(${mix[0]},${mix[1]},${mix[2]})`;
+  }
+
+  function colorFor(e, mode) {
+    if (mode === "category") return e.categoryColor;
+    if (mode === "phase") return phaseColor[e.phase];
+    if (mode === "block") return blockColor[e.block];
+    if (mode === "electronegativity") return seqColor(e.electronegativity, 0.7, 4.0);
+    if (mode === "ionizationEnergy_kJmol") return seqColor(e.ionizationEnergy_kJmol, 370, 2400);
+    return e.categoryColor;
+  }
+
+  function textColor(bg) {
+    // choose dark/light text by luminance of the tile color
+    const m = bg.match(/\d+/g);
+    if (!m) return "#0a0c10";
+    const [r, g, b] = m.map(Number);
+    return (0.299 * r + 0.587 * g + 0.114 * b) > 140 ? "#0a0c10" : "#f2ede2";
+  }
+
+  let selected = null;
+
+  function render(mode) {
+    grid.innerHTML = "";
+    // group + period axis markers could go here; keep it clean for now
+    for (const e of els) {
+      const cell = document.createElement("div");
+      cell.className = "pt-cell";
+      cell.style.gridRow = e.gridRow;
+      cell.style.gridColumn = e.gridCol;
+      const bg = colorFor(e, mode);
+      cell.style.background = bg;
+      const fg = textColor(bg.startsWith("#") ? hexToRgb(bg) : bg);
+      cell.style.color = fg;
+      cell.innerHTML = `<span class="pt-z">${e.Z}</span>
+        <span class="pt-sym">${e.symbol}</span>
+        <span class="pt-mass">${typeof e.mass === "number" ? e.mass.toFixed(e.mass < 100 ? 2 : 1) : e.mass}</span>`;
+      cell.onmouseenter = ev => showTip(e, ev);
+      cell.onmousemove = ev => positionTip(ev);
+      cell.onmouseleave = () => { tip.style.display = "none"; };
+      cell.onclick = () => selectEl(e, cell);
+      if (selected === e.Z) cell.classList.add("selected");
+      grid.appendChild(cell);
+    }
+    renderLegend(mode);
+  }
+
+  function hexToRgb(hex) {
+    const h = hex.replace("#", "");
+    return `rgb(${parseInt(h.slice(0,2),16)},${parseInt(h.slice(2,4),16)},${parseInt(h.slice(4,6),16)})`;
+  }
+
+  function renderLegend(mode) {
+    const box = $("ptLegend");
+    if (mode === "category") {
+      box.innerHTML = Object.entries(cats).map(([k, c]) =>
+        `<span class="lg"><span class="sw" style="background:${c}"></span>${k}</span>`).join("");
+    } else if (mode === "phase") {
+      box.innerHTML = Object.entries(phaseColor).map(([k, c]) =>
+        `<span class="lg"><span class="sw" style="background:${c}"></span>${k}</span>`).join("");
+    } else if (mode === "block") {
+      box.innerHTML = Object.entries(blockColor).map(([k, c]) =>
+        `<span class="lg"><span class="sw" style="background:${c}"></span>${k}-block</span>`).join("");
+    } else {
+      const label = mode === "electronegativity" ? "electronegativity 0.7 → 4.0" : "ionization energy 370 → 2400 kJ/mol";
+      box.innerHTML = `<span class="lg"><span class="sw" style="background:#2a3442"></span>low</span>
+        <span class="lg"><span class="sw" style="background:#ffb454"></span>high</span>
+        <span class="lg dim">${label}</span>`;
+    }
+  }
+
+  function showTip(e, ev) {
+    tip.innerHTML = `
+      <div class="tip-sym">${e.symbol}</div>
+      <div class="tip-name">${e.name} · Z ${e.Z}</div>
+      <div class="tip-row"><span>mass</span><span>${e.mass}</span></div>
+      <div class="tip-row"><span>category</span><span>${e.category}</span></div>
+      <div class="tip-row"><span>config</span><span>${e.config}</span></div>
+      <div class="tip-row"><span>electronegativity</span><span>${e.electronegativity ?? "—"}</span></div>
+      <div class="tip-row"><span>phase (RT)</span><span>${e.phase}</span></div>`;
+    tip.style.display = "block";
+    positionTip(ev);
+  }
+  function positionTip(ev) {
+    tip.style.left = Math.min(ev.clientX + 16, window.innerWidth - 280) + "px";
+    tip.style.top = Math.min(ev.clientY + 14, window.innerHeight - 200) + "px";
+  }
+
+  function selectEl(e, cell) {
+    selected = e.Z;
+    grid.querySelectorAll(".pt-cell").forEach(c => c.classList.remove("selected"));
+    cell.classList.add("selected");
+    const P = (k, v, unit) => v == null || v === "" ? "" :
+      `<div class="pt-prop"><div class="pk">${k}</div><div class="pv">${v}${unit || ""}</div></div>`;
+    const detail = $("ptDetail");
+    detail.hidden = false;
+    detail.innerHTML = `
+      <button class="pt-close" id="ptClose">×</button>
+      <div class="pt-detail-head">
+        <div class="pt-detail-tile" style="background:${e.categoryColor};color:${textColor(hexToRgb(e.categoryColor))}">
+          <span class="dz">${e.Z}</span>
+          <span class="dsym">${e.symbol}</span>
+          <span class="dname">${e.name}</span>
+          <span class="dmass">${e.mass}</span>
+        </div>
+        <div class="pt-detail-body">
+          <h3>${e.name}</h3>
+          <div class="dcat">${e.category} · ${e.block}-block · period ${e.period}${e.displayGroup ? " · group " + e.displayGroup : ""}</div>
+          <div class="pt-props">
+            ${P("Electron config", e.config)}
+            ${P("Electronegativity (Pauling)", e.electronegativity ?? "—")}
+            ${P("1st ionization energy", e.ionizationEnergy_kJmol, " kJ/mol")}
+            ${P("Electron affinity", e.electronAffinity_kJmol, " kJ/mol")}
+            ${P("Phase at room temp", e.phase)}
+            ${P("Melting point", e.meltingPoint_K, " K")}
+            ${P("Boiling point", e.boilingPoint_K, " K")}
+            ${P("Density", e.density, e.phase === "gas" ? " g/L" : " g/cm³")}
+            ${P("Oxidation states", e.oxidationStates.length ? e.oxidationStates.map(o => o > 0 ? "+" + o : o).join(", ") : "—")}
+            ${P("Discovered", e.yearDiscovered)}
+          </div>
+        </div>
+      </div>
+      <div class="pt-detail-note">💡 ${e.note}</div>`;
+    $("ptClose").onclick = () => { detail.hidden = true; selected = null; grid.querySelectorAll(".pt-cell").forEach(c => c.classList.remove("selected")); };
+    detail.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+
+  $("ptColorBy").onchange = () => render($("ptColorBy").value);
+  render("category");
+}
+
 window.ChemLabs2 = { initSolutions, initRxnLab, initOrganic, initCoordination,
-                     initPolymers, initNuclear, initCrystals, initQualTests };
+                     initPolymers, initNuclear, initCrystals, initQualTests, initPTable };

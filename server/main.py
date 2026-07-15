@@ -12,9 +12,9 @@ from fastapi.responses import Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import (coordination, crystals, electrochem, kinetics, nuclear, organic,
-               playground, polymers, qualtests, rxnlab, solutions, stoich,
-               structures, synthesis, wetlab)
+from . import (coordination, crystals, electrochem, elements, kinetics, nuclear,
+               organic, playground, polymers, qualtests, rxnlab, solutions,
+               stoich, structures, synthesis, wetlab)
 
 app = FastAPI(title="ChemSim Lab", version="1.0.0",
               description="Fact-grounded chemistry lab: Cantera kinetics, CRC electrochemistry, "
@@ -542,6 +542,21 @@ def api_structure(smiles: str, theme: str = "dark", w: int = 260, h: int = 200):
         raise _bad(e)
     return Response(content=svg, media_type="image/svg+xml",
                     headers={"Cache-Control": "public, max-age=86400"})
+
+
+# ------------------------------------------------------------------ elements
+
+@app.get("/api/elements")
+def api_elements():
+    return {"elements": elements.all_elements(), "categories": elements.categories()}
+
+
+@app.get("/api/elements/{z}")
+def api_element(z: int):
+    try:
+        return elements.get_element(z)
+    except ValueError as e:
+        raise _bad(e)
 
 
 # ------------------------------------------------------------------- static

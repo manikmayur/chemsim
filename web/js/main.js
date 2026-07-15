@@ -19,6 +19,7 @@
     nuclear: () => ChemLabs2.initNuclear(),
     crystals: () => ChemLabs2.initCrystals(),
     qualtests: () => ChemLabs2.initQualTests(),
+    ptable: () => ChemLabs2.initPTable(),
     playground: () => ChemPlay.initPlayground(),
   };
 

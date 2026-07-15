@@ -32,6 +32,7 @@ python3 -m venv .venv
 | 12 | **Nuclear** | 16 real nuclides: decay curves, balanced α/β⁻/β⁺/γ equations, radiocarbon dating; element trends (χ, IE, EA, chemical potential μ, hardness η) | NNDC/IAEA half-lives; CRC/NIST atomic data |
 | 13 | **Crystals** | SC/BCC/FCC/diamond unit cells (drawn), density from lattice constant (Cu: 8.94 calc vs 8.96 meas), radius-ratio structure prediction, Bragg diffraction | Real lattice constants; Shannon radii |
 | 14 | **Qual Tests** | Flame tests (animated, real emission wavelengths), gas tests, ion tests, organic spot tests (Tollens, Fehling, iodoform…) | Classical qualitative analysis |
+| 15 | **Periodic Table** | All 118 elements in the standard layout; hover for the essentials, click for the full dossier (electron config, IE, EA, melting/boiling point, density, oxidation states, discovery). Recolor the table by category, phase, electronegativity, ionization energy, or block | CRC / IUPAC / NIST reference data |
 | ★ | **Playground** | 12 kid-friendly experiments (volcano, elephant toothpaste, golden rain…) with animated canvas scenes, honest equations, and safety ratings | Real chemistry, kid-level storytelling |
 
 ## Architecture
@@ -51,6 +52,7 @@ server/          FastAPI backend (Python)
   nuclear.py     nuclides, decay, dating, atomic trends
   crystals.py    unit cells, density, radius ratio, Bragg
   qualtests.py   flame/gas/ion/organic tests
+  elements.py    all 118 elements + periodic-table layout
   structures.py  RDKit SMILES → themed SVG
 web/             vanilla JS SPA, custom canvas chart engine, zero build step
 ```

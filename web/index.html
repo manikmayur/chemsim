@@ -45,6 +45,7 @@
   <button class="chan" data-panel="nuclear"><span class="chan-no">12</span>Nuclear</button>
   <button class="chan" data-panel="crystals"><span class="chan-no">13</span>Crystals</button>
   <button class="chan" data-panel="qualtests"><span class="chan-no">14</span>Qual Tests</button>
+  <button class="chan" data-panel="ptable"><span class="chan-no">15</span>Periodic Table</button>
   <button class="chan play-chan" data-panel="playground"><span class="chan-no">★</span>Playground</button>
 </nav>
 
@@ -596,6 +597,33 @@
       <div class="chart-card" id="qtOut"><p class="placeholder">Choose a test and run it.</p></div>
     </div>
   </div>
+</section>
+
+<!-- ==================== 15 PERIODIC TABLE ==================== -->
+<section class="panel" id="panel-ptable">
+  <div class="panel-head">
+    <h2><span class="mod">MODULE 15</span>The Periodic Table <em>· all 118 elements</em></h2>
+    <p class="lede">Hover any element for the essentials; click it for the full dossier — electron
+    configuration, ionization energy, electron affinity, melting/boiling points, density, oxidation
+    states, and its story. Color the table by any property.</p>
+  </div>
+  <div class="ptable-toolbar">
+    <label>Color by
+      <select id="ptColorBy">
+        <option value="category">category</option>
+        <option value="phase">phase at room temp</option>
+        <option value="electronegativity">electronegativity</option>
+        <option value="ionizationEnergy_kJmol">ionization energy</option>
+        <option value="block">block (s/p/d/f)</option>
+      </select>
+    </label>
+    <div class="pt-legend" id="ptLegend"></div>
+  </div>
+  <div class="ptable-scroll">
+    <div class="ptable" id="ptable"></div>
+  </div>
+  <div class="pt-hint dim">Tip: hover for a quick look · click to open the full element card.</div>
+  <div class="pt-detail" id="ptDetail" hidden></div>
 </section>
 
 <!-- ==================== ★ PLAYGROUND ==================== -->
