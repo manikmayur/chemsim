@@ -301,17 +301,15 @@ async function initCoordination() {
   const opts = await api.get("/api/coordination/options");
   const mSel = $("coMetal"), lSel = $("coLigand");
   for (const m of opts.metals) mSel.add(new Option(`${m.name} (${m.symbol}${"⁺".repeat(0)}${m.charge}+, d${m.d})`, m.id));
-  const pairSet = new Set(opts.pairs.map(p => p.metal + "|" + p.ligand));
+  // every ligand is directly selectable; sorted weak→strong field
+  const fieldRank = { "weak": 0, "weak-mid": 1, "mid": 2, "mid-strong": 3, "strong": 4 };
+  [...opts.ligands].sort((a, b) => (fieldRank[a.field] ?? 2) - (fieldRank[b.field] ?? 2))
+    .forEach(l => lSel.add(new Option(`${l.formula} — ${l.name} (${l.field} field)`, l.id)));
 
-  function refreshLigands() {
-    const cur = lSel.value;
-    lSel.innerHTML = "";
-    for (const l of opts.ligands) {
-      if (pairSet.has(mSel.value + "|" + l.id))
-        lSel.add(new Option(`${l.formula} — ${l.name} (${l.field} field)`, l.id));
-    }
-    if ([...lSel.options].some(o => o.value === cur)) lSel.value = cur;
-  }
+  // which pairs actually have a curated complex, for guidance when one doesn't
+  const pairSet = new Set(opts.pairs.map(p => p.metal + "|" + p.ligand));
+  const ligandsFor = m => opts.pairs.filter(p => p.metal === m)
+    .map(p => opts.ligands.find(l => l.id === p.ligand)?.formula).filter(Boolean);
 
   async function build() {
     $("coMOut").textContent = Math.pow(10, +$("coM").value).toPrecision(2) + " M";
@@ -364,46 +362,26 @@ async function initCoordination() {
         <div class="yield-meter"><h4 class="subhead" style="margin:12px 0 6px">FORMATION AT YOUR CONCENTRATIONS → ${r.formationYieldPct}% of the metal ends up complexed</h4>
           <div class="track"><div class="fill" style="width:${Math.min(r.formationYieldPct, 100)}%"></div></div></div>` : ""}
         <p class="keyidea">💡 ${r.note}</p>`;
-    } catch (e) { $("coCard").innerHTML = `<p class="placeholder">${e.message}</p>`; }
+    } catch (e) {
+      // No curated complex for this metal+ligand: guide the user to valid picks.
+      const avail = ligandsFor(mSel.value);
+      const mName = opts.metals.find(m => m.id === mSel.value)?.name || mSel.value;
+      $("coReadouts").innerHTML = "";
+      $("coCard").innerHTML = `
+        <p class="placeholder">No curated complex for <b>${mName}</b> with this ligand.</p>
+        ${avail.length ? `<p class="dim" style="font-size:13px">This lab has data for ${mName} with:
+          ${avail.map(f => `<b style="color:var(--amber)">${f}</b>`).join(", ")}. Pick one of those ligands.</p>`
+          : `<p class="dim" style="font-size:13px">This metal has no curated complexes in the library yet — try another metal.</p>`}`;
+    }
   }
 
-  function loadComplex(metalId, ligandId) {
-    mSel.value = metalId;
-    refreshLigands();
-    lSel.value = ligandId;
-    build();
-    document.getElementById("coCard").scrollIntoView({ behavior: "smooth", block: "nearest" });
-    highlightLib(metalId, ligandId);
-  }
-
-  function highlightLib(metalId, ligandId) {
-    document.querySelectorAll("#coLib .cx-chip").forEach(chip =>
-      chip.classList.toggle("active", chip.dataset.m === metalId && chip.dataset.l === ligandId));
-  }
-
-  function renderLibrary() {
-    $("coLibCount").textContent = opts.pairs.length;
-    // group chips by metal, in the metal-dropdown order
-    const order = opts.metals.map(m => m.id);
-    const sorted = [...opts.pairs].sort((a, b) =>
-      order.indexOf(a.metal) - order.indexOf(b.metal));
-    $("coLib").innerHTML = sorted.map(p => `
-      <button class="cx-chip" data-m="${p.metal}" data-l="${p.ligand}"
-        title="${p.metalName} + ${p.ligand} — ${p.colorName}${p.logKf != null ? ", log Kf " + p.logKf : ""}">
-        <span class="cx-sw" style="background:${p.color}"></span>
-        <span class="cx-f">${p.formula}</span>
-      </button>`).join("");
-    $("coLib").querySelectorAll(".cx-chip").forEach(chip =>
-      chip.onclick = () => loadComplex(chip.dataset.m, chip.dataset.l));
-  }
-
-  mSel.onchange = () => { refreshLigands(); build(); highlightLib(mSel.value, lSel.value); };
-  lSel.onchange = () => { build(); highlightLib(mSel.value, lSel.value); };
+  mSel.onchange = build;
+  lSel.onchange = build;
   $("coM").oninput = build; $("coL").oninput = build;
   $("coBuild").onclick = build;
-  renderLibrary();
-  refreshLigands(); build();
-  highlightLib(mSel.value, lSel.value);
+  // open on a known-good pair
+  mSel.value = "cu2"; lSel.value = "nh3";
+  build();
 }
 
 /* ============================ 11 POLYMERS ============================ */
@@ -435,16 +413,22 @@ async function initPolymers() {
         </div>
         ${r.chainNote ? `<p class="dim" style="font-size:13px">${r.chainNote} ${r.pdiNote ? "· " + r.pdiNote : ""}</p>` : ""}
         <p class="keyidea">💡 ${p.fact}</p>`;
-      // Carothers curve client-side
+      // Carothers curve client-side — Xn plotted directly over a fixed 0→99%
+      // window so the characteristic hockey-stick (Xn 1→100) always fills the
+      // view; the runaway past 99% is described in the note, not squashed in.
+      const pMax = 99;
       const ps = [], xns = [];
-      for (let i = 0; i <= 120; i++) { const pv = 0.5 + 0.4995 * i / 120; ps.push(pv * 100); xns.push(1 / (1 - pv)); }
+      for (let i = 0; i <= 120; i++) { const pct = pMax * i / 120; ps.push(pct); xns.push(1 / (1 - pct / 100)); }
       ChemCharts.lineChart($("polyChart"), {
-        x: ps, series: [{ name: "Xn", values: xns.map(v => Math.log10(v)), color: "#9085e9" }],
+        x: ps, series: [{ name: "Xn (chain length)", values: xns, color: "#9085e9" }],
         xLabel: "conversion p (%)",
       });
-      $("polyNote").textContent = `y-axis: log₁₀Xn · at p=${$("polyConv").value}% → Xn=${r.carothers ? r.carothers.Xn : "—"} · ` +
+      const userP = +$("polyConv").value;
+      $("polyNote").textContent =
+        `Xn = 1/(1−p) · at p=${userP}% → Xn=${r.carothers ? r.carothers.Xn : "—"}` +
+        (userP > pMax ? " (past the 99% shown — the curve is nearly vertical here)" : "") + " · " +
         (r.carothers && !r.carothers.applies ? "note: this polymer is chain-growth, Carothers applies to step-growth" :
-         "this is why step-growth polymers demand brutally pure, complete reactions");
+         "this is why step-growth polymers demand brutally pure, near-complete reactions");
     } catch (e) { showError($("polyReadouts"), e); }
   }
   sel.onchange = run;
