@@ -237,6 +237,24 @@ def api_species():
     return {"acids": solutions.list_acids(), "bases": solutions.list_bases()}
 
 
+@app.get("/api/solutions/buffer-systems")
+def api_buffer_systems():
+    return solutions.list_buffer_systems()
+
+
+class BufferSystemReq(BaseModel):
+    system: str
+    ratio: float = Field(1.0, gt=0)
+
+
+@app.post("/api/solutions/buffer-system")
+def api_buffer_system(req: BufferSystemReq):
+    try:
+        return solutions.buffer_system_ph(req.system, req.ratio)
+    except ValueError as e:
+        raise _bad(e)
+
+
 @app.post("/api/solutions/ph")
 def api_ph(req: PhReq):
     try:

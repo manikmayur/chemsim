@@ -47,12 +47,28 @@ METALS = {
     "Au": {"name": "Gold",      "a_pm": 407.8, "M": 196.97,  "structure": "fcc", "rho_lit": 19.30},
     "Ag": {"name": "Silver",    "a_pm": 408.6, "M": 107.87,  "structure": "fcc", "rho_lit": 10.49},
     "Pb": {"name": "Lead",      "a_pm": 495.1, "M": 207.2,   "structure": "fcc", "rho_lit": 11.34},
+    "Ni": {"name": "Nickel",    "a_pm": 352.4, "M": 58.693,  "structure": "fcc", "rho_lit": 8.90},
+    "Pt": {"name": "Platinum",  "a_pm": 392.4, "M": 195.08,  "structure": "fcc", "rho_lit": 21.45},
+    "Pd": {"name": "Palladium", "a_pm": 389.0, "M": 106.42,  "structure": "fcc", "rho_lit": 12.02},
+    "Ca": {"name": "Calcium",   "a_pm": 558.8, "M": 40.078,  "structure": "fcc", "rho_lit": 1.55},
+    "Sr": {"name": "Strontium", "a_pm": 608.4, "M": 87.62,   "structure": "fcc", "rho_lit": 2.64},
+    "Rh": {"name": "Rhodium",   "a_pm": 380.3, "M": 102.91,  "structure": "fcc", "rho_lit": 12.41},
+    "Ir": {"name": "Iridium",   "a_pm": 383.9, "M": 192.22,  "structure": "fcc", "rho_lit": 22.56},
     "Fe": {"name": "Iron (α)",  "a_pm": 286.7, "M": 55.845,  "structure": "bcc", "rho_lit": 7.87},
     "W":  {"name": "Tungsten",  "a_pm": 316.5, "M": 183.84,  "structure": "bcc", "rho_lit": 19.25},
     "Cr": {"name": "Chromium",  "a_pm": 288.5, "M": 51.996,  "structure": "bcc", "rho_lit": 7.19},
     "Na": {"name": "Sodium",    "a_pm": 429.1, "M": 22.990,  "structure": "bcc", "rho_lit": 0.97},
+    "Mo": {"name": "Molybdenum","a_pm": 314.7, "M": 95.95,   "structure": "bcc", "rho_lit": 10.28},
+    "Nb": {"name": "Niobium",   "a_pm": 330.0, "M": 92.906,  "structure": "bcc", "rho_lit": 8.57},
+    "Ta": {"name": "Tantalum",  "a_pm": 330.3, "M": 180.95,  "structure": "bcc", "rho_lit": 16.65},
+    "V":  {"name": "Vanadium",  "a_pm": 302.4, "M": 50.942,  "structure": "bcc", "rho_lit": 6.11},
+    "Ba": {"name": "Barium",    "a_pm": 502.5, "M": 137.33,  "structure": "bcc", "rho_lit": 3.51},
+    "K":  {"name": "Potassium", "a_pm": 532.8, "M": 39.098,  "structure": "bcc", "rho_lit": 0.86},
+    "Li": {"name": "Lithium",   "a_pm": 351.0, "M": 6.94,    "structure": "bcc", "rho_lit": 0.53},
     "Si": {"name": "Silicon",   "a_pm": 543.1, "M": 28.085,  "structure": "diamond", "rho_lit": 2.33},
     "C":  {"name": "Diamond",   "a_pm": 356.7, "M": 12.011,  "structure": "diamond", "rho_lit": 3.51},
+    "Ge": {"name": "Germanium", "a_pm": 565.7, "M": 72.63,   "structure": "diamond", "rho_lit": 5.32},
+    "Sn": {"name": "Tin (grey, α)", "a_pm": 649.0, "M": 118.71, "structure": "diamond", "rho_lit": 5.77},
     "Po": {"name": "Polonium",  "a_pm": 335.9, "M": 209.0,   "structure": "sc",  "rho_lit": 9.20},
 }
 
@@ -67,9 +83,14 @@ IONIC_TYPES = [
 # Shannon ionic radii (pm, 6-coordinate unless noted)
 IONS = {
     "Li+": 76, "Na+": 102, "K+": 138, "Rb+": 152, "Cs+": 167, "NH4+": 148,
-    "Mg2+": 72, "Ca2+": 100, "Sr2+": 118, "Ba2+": 135, "Zn2+": 74,
-    "Al3+": 54, "Fe2+": 78, "Fe3+": 65, "Cu2+": 73, "Ag+": 115,
+    "Tl+": 150, "Mg2+": 72, "Ca2+": 100, "Sr2+": 118, "Ba2+": 135, "Be2+": 45,
+    "Zn2+": 74, "Cd2+": 95, "Hg2+": 102, "Pb2+": 119, "Sn2+": 118,
+    "Mn2+": 83, "Co2+": 74, "Ni2+": 69, "Al3+": 54, "Ga3+": 62, "In3+": 80,
+    "Sc3+": 75, "Y3+": 90, "La3+": 103, "Ce3+": 101, "Bi3+": 103,
+    "Cr3+": 62, "Co3+": 55, "Ti4+": 61, "Sn4+": 69,
+    "Fe2+": 78, "Fe3+": 65, "Cu2+": 73, "Ag+": 115,
     "F-": 133, "Cl-": 181, "Br-": 196, "I-": 220, "O2-": 140, "S2-": 184,
+    "OH-": 133, "CN-": 182,
 }
 
 
@@ -136,7 +157,11 @@ def radius_ratio(cation: str, anion: str) -> dict:
              ("Cs+", "Cl-"): "CsCl adopts the 8-coordinate cubic structure — the big cation fits the cubic hole.",
              ("Zn2+", "S2-"): "ZnS adopts tetrahedral zinc blende — the classic CN-4 case.",
              ("Ca2+", "F-"):  "CaF₂ is fluorite: Ca²⁺ in CN 8, F⁻ in CN 4 (the 2:1 stoichiometry splits the coordination).",
-             ("Li+", "I-"):  "LiI is the textbook edge case — the tiny cation rattles; polarization (Fajans) makes it partly covalent."}
+             ("Li+", "I-"):  "LiI is the textbook edge case — the tiny cation rattles; polarization (Fajans) makes it partly covalent.",
+             ("Al3+", "O2-"): "The rule's most famous failure: this ratio predicts CN 4, but corundum (Al₂O₃) actually has Al³⁺ in CN 6 — high charge density pulls in more oxygens than simple sphere-packing allows.",
+             ("Mg2+", "O2-"): "MgO adopts rock salt (CN 6) — periclase, exactly as predicted.",
+             ("Ti4+", "O2-"): "Rutile (TiO₂) has Ti⁴⁺ in CN 6 — matches the ratio, though the O²⁻ sublattice is only 3-coordinate, giving the mineral's signature distorted-octahedra chains.",
+             ("Ag+", "Cl-"):  "AgCl adopts rock salt (CN 6) on ratio grounds, but the bonding is far more covalent than NaCl — silver's polarizability breaks the purely ionic picture."}
     return {
         "cation": cation, "anion": anion,
         "r_cation_pm": rc, "r_anion_pm": ra,

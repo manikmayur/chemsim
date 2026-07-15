@@ -12,6 +12,7 @@ async function initSolutions() {
   sel.append(gA, gB);
   sel.value = "acid:acetic";
   for (const a of sp.acids.filter(a => !a.strong)) bufSel.add(new Option(`${a.name} · pKa ${a.pKa}`, a.id));
+  bufSel.value = "acetic";
   for (const a of sp.acids) titSel.add(new Option(`${a.name} (acid)`, "acid:" + a.id));
   for (const b of sp.bases) titSel.add(new Option(`${b.name} (base)`, "base:" + b.id));
   titSel.value = "acid:acetic";
@@ -91,6 +92,28 @@ async function initSolutions() {
   [bufSel, $("bufHA"), $("bufA")].forEach(el => el.oninput = updateBuffer);
   $("titRun").onclick = runTitration;
   updatePh(); updateBuffer(); runTitration();
+
+  const systems = await api.get("/api/solutions/buffer-systems");
+  const bsSel = $("bsSel");
+  systems.forEach(s => bsSel.add(new Option(`${s.name} · pKa ${s.pKa}`, s.id)));
+  bsSel.value = "tris";
+
+  async function runBufferSystem() {
+    const ratio = Math.pow(10, +$("bsRatio").value);
+    $("bsRatioOut").textContent = ratio >= 0.1 ? ratio.toFixed(2) : ratio.toExponential(1);
+    try {
+      const r = await api.post("/api/solutions/buffer-system", { system: bsSel.value, ratio });
+      readouts($("bsReadouts"), [
+        ["pH", r.pH, r.inRange ? "pos" : "neg"],
+        ["USEFUL RANGE", r.usefulRange[0] + " – " + r.usefulRange[1]],
+        ["COMPONENTS", `<span style="font-size:11px">${r.components}</span>`],
+        ["USED FOR", `<span style="font-size:11px">${r.use}</span>`],
+      ]);
+    } catch (e) { showError($("bsReadouts"), e); }
+  }
+  bsSel.onchange = runBufferSystem;
+  $("bsRatio").oninput = runBufferSystem;
+  runBufferSystem();
 }
 
 /* ============================ 08 RXN LAB ============================ */
