@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ChemSim — The Reaction Bench</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,500;9..144,700;9..144,900&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='80' font-size='80'>⚗️</text></svg>">
+</head>
+<body data-palette="#3987e5,#199e70,#c98500,#008300,#9085e9,#e66767,#d55181,#d95926">
+
+<header class="masthead">
+  <div class="wordmark">
+    <svg class="flask" viewBox="0 0 24 24" width="30" height="30" aria-hidden="true">
+      <path d="M9 3h6M10 3v6.2L4.8 18a2.2 2.2 0 0 0 2 3.2h10.4a2.2 2.2 0 0 0 2-3.2L14 9.2V3"
+            fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+      <path class="flask-fluid" d="M7.4 15.5h9.2l1.9 3.4a1 1 0 0 1-.9 1.5H6.4a1 1 0 0 1-.9-1.5z"/>
+    </svg>
+    <div>
+      <h1>ChemSim</h1>
+      <span class="sub">THE REACTION BENCH · EST. UNIT 001</span>
+    </div>
+  </div>
+  <div class="mast-right">
+    <span class="status-lamp" id="serverLamp" title="backend status"></span>
+    <span class="mono dim" id="serverStatus">connecting…</span>
+  </div>
+</header>
+
+<nav class="channel-rack" id="nav">
+  <button class="chan active" data-panel="kinetics"><span class="chan-no">01</span>Kinetics</button>
+  <button class="chan" data-panel="equilibrium"><span class="chan-no">02</span>Equilibrium</button>
+  <button class="chan" data-panel="electrochem"><span class="chan-no">03</span>Electrochem</button>
+  <button class="chan" data-panel="synthesis"><span class="chan-no">04</span>Synthesis</button>
+  <button class="chan" data-panel="stoich"><span class="chan-no">05</span>Stoichiometry</button>
+  <button class="chan" data-panel="wetlab"><span class="chan-no">06</span>Wet Lab</button>
+  <button class="chan" data-panel="solutions"><span class="chan-no">07</span>pH &amp; Buffers</button>
+  <button class="chan" data-panel="rxnlab"><span class="chan-no">08</span>Rxn Lab</button>
+  <button class="chan" data-panel="organic"><span class="chan-no">09</span>Mechanisms</button>
+  <button class="chan" data-panel="coord"><span class="chan-no">10</span>Coordination</button>
+  <button class="chan" data-panel="polymers"><span class="chan-no">11</span>Polymers</button>
+  <button class="chan" data-panel="nuclear"><span class="chan-no">12</span>Nuclear</button>
+  <button class="chan" data-panel="crystals"><span class="chan-no">13</span>Crystals</button>
+  <button class="chan" data-panel="qualtests"><span class="chan-no">14</span>Qual Tests</button>
+  <button class="chan play-chan" data-panel="playground"><span class="chan-no">★</span>Playground</button>
+</nav>
+
+<main>
+
+<!-- ==================== 01 KINETICS ==================== -->
+<section class="panel active" id="panel-kinetics">
+  <div class="panel-head">
+    <h2><span class="mod">MODULE 01</span>Reaction Kinetics <em>· dry lab</em></h2>
+    <p class="lede">Integrate a real ignition. Every rate constant comes from <b>GRI-Mech 3.0</b> /
+    the H₂–O₂ mechanism via <b>Cantera</b> — peer-reviewed, optimized combustion kinetics.</p>
+  </div>
+  <div class="cols">
+    <form class="controls" id="kinForm">
+      <label>Mechanism
+        <select id="kinMech"></select>
+      </label>
+      <label>Initial temperature <span class="mono" id="kinTOut">1400 K</span>
+        <input type="range" id="kinT" min="800" max="2000" value="1400" step="10">
+      </label>
+      <label>Pressure <span class="mono" id="kinPOut">1.0 atm</span>
+        <input type="range" id="kinP" min="0.1" max="40" value="1" step="0.1">
+      </label>
+      <label>Mixture (mole ratios)
+        <input type="text" id="kinX" class="mono" value="CH4:1, O2:2, N2:7.52" spellcheck="false">
+        <small class="hint">stoichiometric methane–air shown; edit freely, e.g. <code>H2:2, O2:1</code></small>
+      </label>
+      <label>Reactor
+        <select id="kinReactor">
+          <option value="constant-pressure">constant pressure (open flame)</option>
+          <option value="constant-volume">constant volume (closed bomb)</option>
+        </select>
+      </label>
+      <label>Simulated time
+        <select id="kinTend">
+          <option value="0.001">1 ms</option>
+          <option value="0.01" selected>10 ms</option>
+          <option value="0.1">100 ms</option>
+          <option value="1">1 s</option>
+        </select>
+      </label>
+      <button type="submit" class="run">IGNITE ▶</button>
+      <div class="readouts" id="kinReadouts"></div>
+    </form>
+    <div class="stage">
+      <div class="chart-card">
+        <h3>Species mole fractions <span class="dim">vs time (log axis)</span></h3>
+        <canvas id="kinChart" height="290"></canvas>
+      </div>
+      <div class="chart-card">
+        <h3>Temperature</h3>
+        <canvas id="kinTempChart" height="170"></canvas>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== 02 EQUILIBRIUM ==================== -->
+<section class="panel" id="panel-equilibrium">
+  <div class="panel-head">
+    <h2><span class="mod">MODULE 02</span>Equilibrium &amp; Flame Temperature <em>· dry lab</em></h2>
+    <p class="lede">Gibbs-energy minimization over the full mechanism. Ask it what burning really leaves
+    behind — and how hot an adiabatic flame gets.</p>
+  </div>
+  <div class="cols">
+    <form class="controls" id="eqForm">
+      <label>Mechanism <select id="eqMech"></select></label>
+      <label>Mixture
+        <input type="text" id="eqX" class="mono" value="CH4:1, O2:2, N2:7.52" spellcheck="false">
+      </label>
+      <label>Initial temperature <span class="mono" id="eqTOut">298 K</span>
+        <input type="range" id="eqT" min="250" max="2000" value="298" step="1">
+      </label>
+      <label>Pressure <span class="mono" id="eqPOut">1.0 atm</span>
+        <input type="range" id="eqP" min="0.1" max="100" value="1" step="0.1">
+      </label>
+      <label>Problem
+        <select id="eqMode">
+          <option value="HP" selected>adiabatic flame (constant H, P)</option>
+          <option value="TP">fixed temperature &amp; pressure</option>
+        </select>
+      </label>
+      <button type="submit" class="run">EQUILIBRATE ▶</button>
+      <div class="readouts" id="eqReadouts"></div>
+    </form>
+    <div class="stage">
+      <div class="chart-card">
+        <h3>Equilibrium composition <span class="dim">mole fraction, top species</span></h3>
+        <canvas id="eqChart" height="360"></canvas>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== 03 ELECTROCHEM ==================== -->
+<section class="panel" id="panel-electrochem">
+  <div class="panel-head">
+    <h2><span class="mod">MODULE 03</span>Electrochemistry <em>· galvanic &amp; electrolytic</em></h2>
+    <p class="lede">Standard potentials from the CRC Handbook. Build a cell, watch the electrons,
+    bend the voltage with the Nernst equation — or run Faraday's law and plate real grams.</p>
+  </div>
+  <div class="cols">
+    <form class="controls" id="cellForm">
+      <label>Cathode (reduction)
+        <select id="cellCathode"></select>
+      </label>
+      <label>Anode (oxidation)
+        <select id="cellAnode"></select>
+      </label>
+      <label>[cathode ion] <span class="mono" id="ccOut">1.00 M</span>
+        <input type="range" id="cellCc" min="-3" max="0.3" value="0" step="0.01">
+      </label>
+      <label>[anode ion] <span class="mono" id="caOut">1.00 M</span>
+        <input type="range" id="cellCa" min="-3" max="0.3" value="0" step="0.01">
+      </label>
+      <label>Temperature <span class="mono" id="cellTOut">25 °C</span>
+        <input type="range" id="cellT" min="0" max="100" value="25" step="1">
+      </label>
+      <div class="readouts" id="cellReadouts"></div>
+      <hr class="rule">
+      <h4 class="subhead">ELECTROLYSIS · Faraday's law</h4>
+      <label>Deposit <select id="elMetal"></select></label>
+      <div class="duo">
+        <label>Current (A)<input type="number" id="elI" class="mono" value="2" min="0.01" step="0.1"></label>
+        <label>Time (min)<input type="number" id="elT" class="mono" value="60" min="0.1" step="1"></label>
+      </div>
+      <div class="readouts" id="elReadouts"></div>
+    </form>
+    <div class="stage">
+      <div class="chart-card">
+        <h3>Galvanic cell <span class="dim">live</span></h3>
+        <div id="cellDiagram"></div>
+        <p class="mono dim" id="cellNotation"></p>
+      </div>
+      <div class="chart-card">
+        <h3>Reduction-potential ladder <span class="dim">V vs SHE, 25 °C · CRC</span></h3>
+        <div id="potentialLadder"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== 04 SYNTHESIS ==================== -->
+<section class="panel" id="panel-synthesis">
+  <div class="panel-head">
+    <h2><span class="mod">MODULE 04</span>Synthesis Planner <em>· organic routes &amp; yield</em></h2>
+    <p class="lede">A curated web of named reactions. Pick a start and a target — the planner finds the
+    route that keeps the most product, multiplying real per-step yields.</p>
+  </div>
+  <div class="cols">
+    <form class="controls" id="synForm">
+      <label>Start from <select id="synStart"></select></label>
+      <label>Make <select id="synTarget"></select></label>
+      <button type="submit" class="run">PLAN ROUTE ▶</button>
+      <div class="readouts" id="synReadouts"></div>
+      <hr class="rule">
+      <h4 class="subhead">EXPLORE ONE STEP</h4>
+      <label>What can this become? <select id="synExplore"></select></label>
+      <div id="synExploreOut" class="explore-out"></div>
+    </form>
+    <div class="stage">
+      <div class="chart-card route-card">
+        <h3>Route</h3>
+        <div id="synRoute" class="route-view">
+          <p class="placeholder">Plan a route — try <b>benzene → aspirin</b> or <b>ethene → ethyl acetate</b>.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== 05 STOICHIOMETRY ==================== -->
+<section class="panel" id="panel-stoich">
+  <div class="panel-head">
+    <h2><span class="mod">MODULE 05</span>Stoichiometry &amp; Yield <em>· the accountant of chemistry</em></h2>
+    <p class="lede">Balance any equation by exact integer algebra, find the limiting reagent,
+    and turn grams-in into grams-out — theoretical and percent yield.</p>
+  </div>
+  <div class="cols">
+    <form class="controls" id="stForm">
+      <label>Equation (unbalanced is fine)
+        <input type="text" id="stEq" class="mono" value="Fe + O2 -> Fe2O3" spellcheck="false">
+        <small class="hint">try <code>KMnO4 + HCl -> KCl + MnCl2 + H2O + Cl2</code></small>
+      </label>
+      <button type="submit" class="run">BALANCE ▶</button>
+      <div id="stAmounts"></div>
+      <div class="readouts" id="stReadouts"></div>
+    </form>
+    <div class="stage">
+      <div class="chart-card">
+        <h3>Ledger</h3>
+        <div id="stResult"><p class="placeholder">Balance an equation to open the ledger.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== 06 WET LAB ==================== -->
+<section class="panel" id="panel-wetlab">
+  <div class="panel-head">
+    <h2><span class="mod">MODULE 06</span>Wet Lab Bench <em>· mix &amp; observe</em></h2>
+    <p class="lede">Pick two bottles off the shelf and pour. Precipitates obey real K<sub>sp</sub> values,
+    metals obey the activity series — and genuinely dangerous mixes trip the interlock instead of playing along.</p>
+  </div>
+  <div class="wetlab-grid">
+    <div class="shelf-wrap">
+      <h3 class="shelf-title">REAGENT SHELF <span class="dim">— choose two</span></h3>
+      <div class="shelf" id="shelf"></div>
+      <button class="run" id="mixBtn" disabled>POUR &amp; MIX ▶</button>
+    </div>
+    <div class="bench">
+      <div class="beaker-stage">
+        <svg id="beakerSvg" viewBox="0 0 300 340" aria-label="beaker">
+          <defs>
+            <clipPath id="liquidClip"><path d="M78 120 L78 288 Q78 306 96 306 L204 306 Q222 306 222 288 L222 120 Z"/></clipPath>
+          </defs>
+          <g clip-path="url(#liquidClip)">
+            <rect id="liquid" x="70" y="170" width="160" height="140" fill="#22303c"/>
+            <g id="bubbles"></g>
+            <g id="precip"></g>
+          </g>
+          <path d="M70 60 L78 60 L78 288 Q78 306 96 306 L204 306 Q222 306 222 288 L222 60 L230 60"
+                fill="none" stroke="rgba(235,240,255,.5)" stroke-width="4" stroke-linecap="round"/>
+          <line x1="222" y1="120" x2="212" y2="120" stroke="rgba(235,240,255,.35)" stroke-width="2"/>
+          <line x1="222" y1="180" x2="212" y2="180" stroke="rgba(235,240,255,.35)" stroke-width="2"/>
+          <line x1="222" y1="240" x2="212" y2="240" stroke="rgba(235,240,255,.35)" stroke-width="2"/>
+          <g id="hazardFlash" opacity="0">
+            <rect x="60" y="40" width="180" height="280" fill="none"/>
+            <text x="150" y="90" text-anchor="middle" font-size="44">⚠️</text>
+          </g>
+        </svg>
+        <div class="thermo"><span id="thermoRead" class="mono">Δ 0.0 °C</span></div>
+      </div>
+      <div class="obs-card" id="obsCard">
+        <p class="placeholder">The bench is clean. Select two reagents and pour.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== 07 SOLUTIONS ==================== -->
+<section class="panel" id="panel-solutions">
+  <div class="panel-head">
+    <h2><span class="mod">MODULE 07</span>pH, Buffers &amp; Titration <em>· aqueous equilibria</em></h2>
+    <p class="lede">A working pH meter (real Ka/Kb values), a buffer designer on the Henderson–Hasselbalch
+    equation, and a titration simulator that solves the exact charge balance at every drop.</p>
+  </div>
+  <div class="cols">
+    <div class="controls">
+      <h4 class="subhead">pH METER</h4>
+      <label>Species <select id="solSpecies"></select></label>
+      <label>Concentration <span class="mono" id="solConcOut">0.100 M</span>
+        <input type="range" id="solConc" min="-4" max="0.3" value="-1" step="0.01">
+      </label>
+      <div class="readouts" id="solPhReadouts"></div>
+      <hr class="rule">
+      <h4 class="subhead">BUFFER DESIGNER · pH = pKa + log([A⁻]/[HA])</h4>
+      <label>Weak acid <select id="bufAcid"></select></label>
+      <label>[HA] acid <span class="mono" id="bufHAOut">0.10 M</span>
+        <input type="range" id="bufHA" min="0.01" max="1" value="0.1" step="0.01">
+      </label>
+      <label>[A⁻] conjugate base <span class="mono" id="bufAOut">0.10 M</span>
+        <input type="range" id="bufA" min="0.01" max="1" value="0.1" step="0.01">
+      </label>
+      <div class="readouts" id="bufReadouts"></div>
+    </div>
+    <div class="stage">
+      <div class="chart-card">
+        <h3>pH scale <span class="dim">live</span></h3>
+        <div id="solPhScale"></div>
+      </div>
+      <div class="chart-card">
+        <h3>Titration simulator <span class="dim">exact charge-balance solution</span></h3>
+        <div class="inline-controls">
+          <label>Analyte <select id="titAnalyte"></select></label>
+          <label>Conc (M) <input type="number" id="titConc" class="mono" value="0.1" min="0.001" max="5" step="0.01"></label>
+          <label>Vol (mL) <input type="number" id="titVol" class="mono" value="25" min="1" max="500" step="1"></label>
+          <label>Titrant (M) <input type="number" id="titTitrant" class="mono" value="0.1" min="0.001" max="5" step="0.01"></label>
+          <button type="button" class="run small" id="titRun">TITRATE ▶</button>
+        </div>
+        <canvas id="titChart" height="300"></canvas>
+        <p class="mono dim" id="titNote"></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== 08 RXN LAB ==================== -->
+<section class="panel" id="panel-rxnlab">
+  <div class="panel-head">
+    <h2><span class="mod">MODULE 08</span>Reaction Lab <em>· equilibrium, rates &amp; energy diagrams</em></h2>
+    <p class="lede">ICE tables solved numerically, integrated rate laws with half-lives, the Arrhenius
+    equation, and the foundational reaction-coordinate diagram — with and without a catalyst.</p>
+  </div>
+  <div class="cols">
+    <div class="controls">
+      <h4 class="subhead">EQUILIBRIUM · ICE SOLVER</h4>
+      <label>Reaction <select id="icePreset"></select></label>
+      <label>Kc <input type="number" id="iceK" class="mono" value="0.0046" min="1e-12" step="any"></label>
+      <div id="iceInits"></div>
+      <button type="button" class="run" id="iceRun">SOLVE ICE ▶</button>
+      <div class="readouts" id="iceReadouts"></div>
+    </div>
+    <div class="stage">
+      <div class="chart-card">
+        <h3>Initial vs equilibrium <span class="dim">mol/L</span></h3>
+        <canvas id="iceChart" height="230"></canvas>
+      </div>
+      <div class="chart-card">
+        <h3>Rate-law lab <span class="dim">integrated rate laws</span></h3>
+        <div class="inline-controls">
+          <label>Order <select id="rlOrder"><option value="0">0</option><option value="1" selected>1st</option><option value="2">2nd</option></select></label>
+          <label>k <input type="number" id="rlK" class="mono" value="0.05" min="1e-6" step="any"></label>
+          <label>[A]₀ <input type="number" id="rlA0" class="mono" value="1" min="0.01" step="0.1"></label>
+          <label>t max <input type="number" id="rlT" class="mono" value="100" min="1" step="10"></label>
+        </div>
+        <canvas id="rlChart" height="230"></canvas>
+        <p class="mono dim" id="rlNote"></p>
+      </div>
+      <div class="chart-card">
+        <h3>Arrhenius explorer <span class="dim">k = A·e^(−Ea/RT)</span></h3>
+        <div class="inline-controls">
+          <label>Ea <span class="mono" id="arrEaOut">80 kJ/mol</span>
+            <input type="range" id="arrEa" min="10" max="250" value="80" step="5"></label>
+          <label>log₁₀A <span class="mono" id="arrAOut">13</span>
+            <input type="range" id="arrA" min="8" max="16" value="13" step="0.5"></label>
+        </div>
+        <canvas id="arrChart" height="220"></canvas>
+        <p class="mono dim" id="arrNote"></p>
+      </div>
+      <div class="chart-card">
+        <h3>Reaction energy diagram <span class="dim">catalyst comparison</span></h3>
+        <div class="inline-controls">
+          <label>ΔH <span class="mono" id="epDHOut">−50 kJ</span>
+            <input type="range" id="epDH" min="-200" max="200" value="-50" step="10"></label>
+          <label>Ea <span class="mono" id="epEaOut">80 kJ</span>
+            <input type="range" id="epEa" min="10" max="300" value="80" step="5"></label>
+          <label>Ea (catalyzed) <span class="mono" id="epEaCatOut">40 kJ</span>
+            <input type="range" id="epEaCat" min="5" max="300" value="40" step="5"></label>
+        </div>
+        <canvas id="epChart" height="260"></canvas>
+        <p class="mono dim" id="epNote"></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== 09 ORGANIC MECHANISMS ==================== -->
+<section class="panel" id="panel-organic">
+  <div class="panel-head">
+    <h2><span class="mod">MODULE 09</span>Organic Mechanisms <em>· arrows, radicals &amp; rings</em></h2>
+    <p class="lede">The canonical mechanisms — ionic, radical, aromatic, pericyclic — step by step, with
+    RDKit-rendered skeletal structures. Plus Hückel aromaticity and the isomer toolkit.</p>
+  </div>
+  <div class="cols">
+    <div class="controls">
+      <label>Mechanism <select id="orgMech"></select></label>
+      <div class="readouts" id="orgMeta"></div>
+      <hr class="rule">
+      <h4 class="subhead">AROMATICITY · HÜCKEL 4n+2</h4>
+      <label>π electrons <span class="mono" id="huckNOut">6</span>
+        <input type="range" id="huckN" min="0" max="22" value="6" step="1"></label>
+      <label class="check"><input type="checkbox" id="huckCyc" checked> cyclic</label>
+      <label class="check"><input type="checkbox" id="huckPla" checked> planar</label>
+      <label class="check"><input type="checkbox" id="huckCon" checked> fully conjugated</label>
+      <div id="huckOut" class="verdict"></div>
+      <hr class="rule">
+      <h4 class="subhead">ISOMER TOOLKIT</h4>
+      <div class="duo">
+        <label>C <input type="number" id="douC" class="mono" value="6" min="1" max="60"></label>
+        <label>H <input type="number" id="douH" class="mono" value="6" min="0" max="130"></label>
+      </div>
+      <div id="douOut" class="verdict"></div>
+      <label>Alkane CₙH₂ₙ₊₂ isomer count <span class="mono" id="alkNOut">C8</span>
+        <input type="range" id="alkN" min="1" max="15" value="8" step="1"></label>
+      <div id="alkOut" class="verdict"></div>
+    </div>
+    <div class="stage">
+      <div class="chart-card" id="orgMechCard"><p class="placeholder">Loading mechanisms…</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== 10 COORDINATION ==================== -->
+<section class="panel" id="panel-coord">
+  <div class="panel-head">
+    <h2><span class="mod">MODULE 10</span>Coordination Chemistry <em>· complexes, color &amp; Kf</em></h2>
+    <p class="lede">Build real complexes: geometry, IUPAC name, d-orbital splitting, and — because every
+    formation has a constant — the actual % of metal converted at your concentrations.</p>
+  </div>
+  <div class="cols">
+    <div class="controls">
+      <label>Metal ion <select id="coMetal"></select></label>
+      <label>Ligand <select id="coLigand"></select></label>
+      <label>[Mⁿ⁺] <span class="mono" id="coMOut">0.010 M</span>
+        <input type="range" id="coM" min="-4" max="0" value="-2" step="0.1"></label>
+      <label>[L] <span class="mono" id="coLOut">0.100 M</span>
+        <input type="range" id="coL" min="-3" max="0.5" value="-1" step="0.1"></label>
+      <button type="button" class="run" id="coBuild">FORM COMPLEX ▶</button>
+      <div class="readouts" id="coReadouts"></div>
+    </div>
+    <div class="stage">
+      <div class="chart-card" id="coCard"><p class="placeholder">Pick a metal and ligand, then form the complex.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== 11 POLYMERS ==================== -->
+<section class="panel" id="panel-polymers">
+  <div class="panel-head">
+    <h2><span class="mod">MODULE 11</span>Polymer Chemistry <em>· chains, networks &amp; dispersity</em></h2>
+    <p class="lede">Twelve real polymers with their formation reactions, plus the quantitative core:
+    degree of polymerization, Mn/Mw dispersity, and the Carothers conversion curve.</p>
+  </div>
+  <div class="cols">
+    <div class="controls">
+      <label>Polymer <select id="polySel"></select></label>
+      <div class="duo">
+        <label>Mn (g/mol) <input type="number" id="polyMn" class="mono" value="25000" min="100" step="1000"></label>
+        <label>Mw (g/mol) <input type="number" id="polyMw" class="mono" value="50000" min="100" step="1000"></label>
+      </div>
+      <label>Step-growth conversion p <span class="mono" id="polyConvOut">99.0 %</span>
+        <input type="range" id="polyConv" min="50" max="99.9" value="99" step="0.1"></label>
+      <button type="button" class="run" id="polyRun">ANALYZE ▶</button>
+      <div class="readouts" id="polyReadouts"></div>
+    </div>
+    <div class="stage">
+      <div class="chart-card" id="polyCard"><p class="placeholder">Pick a polymer.</p></div>
+      <div class="chart-card">
+        <h3>Carothers curve <span class="dim">Xn = 1/(1−p)</span></h3>
+        <canvas id="polyChart" height="230"></canvas>
+        <p class="mono dim" id="polyNote"></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== 12 NUCLEAR ==================== -->
+<section class="panel" id="panel-nuclear">
+  <div class="panel-head">
+    <h2><span class="mod">MODULE 12</span>Nuclear &amp; Atomic <em>· decay, dating &amp; trends</em></h2>
+    <p class="lede">Real nuclides with measured half-lives, balanced α/β/γ decay equations, radiocarbon
+    dating, and periodic trends: electronegativity, ionization energy, electron affinity, and the
+    electronic chemical potential μ = −(IE+EA)/2.</p>
+  </div>
+  <div class="cols">
+    <div class="controls">
+      <h4 class="subhead">DECAY SIMULATOR</h4>
+      <label>Nuclide <select id="nucSel"></select></label>
+      <div class="duo">
+        <label>N₀ <input type="number" id="nucN0" class="mono" value="1000" min="1" step="100"></label>
+        <label>Elapsed <input type="number" id="nucT" class="mono" value="" placeholder="optional"></label>
+      </div>
+      <label>Elapsed unit <select id="nucUnit"><option>s</option><option>min</option><option>h</option><option>d</option><option selected>y</option></select></label>
+      <div class="readouts" id="nucReadouts"></div>
+      <hr class="rule">
+      <h4 class="subhead">RADIOCARBON DATING</h4>
+      <label>¹⁴C remaining <span class="mono" id="cdPctOut">25 %</span>
+        <input type="range" id="cdPct" min="1" max="100" value="25" step="0.5"></label>
+      <div id="cdOut" class="verdict"></div>
+      <hr class="rule">
+      <h4 class="subhead">ATOMIC PROPERTIES</h4>
+      <label>Element <select id="elSel"></select></label>
+      <div class="readouts" id="elReadouts"></div>
+    </div>
+    <div class="stage">
+      <div class="chart-card">
+        <h3>Decay curve <span class="dim">N(t) = N₀·(½)^(t/t½)</span></h3>
+        <canvas id="nucChart" height="240"></canvas>
+      </div>
+      <div class="chart-card" id="nucMode"></div>
+      <div class="chart-card">
+        <h3>Electronegativity across the elements <span class="dim">Pauling scale</span></h3>
+        <canvas id="elChart" height="320"></canvas>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== 13 CRYSTALS ==================== -->
+<section class="panel" id="panel-crystals">
+  <div class="panel-head">
+    <h2><span class="mod">MODULE 13</span>Crystal Chemistry <em>· lattices, density &amp; diffraction</em></h2>
+    <p class="lede">Unit cells of real metals — compute density from the lattice constant and check it
+    against reality. Radius-ratio structure prediction and a Bragg diffraction calculator.</p>
+  </div>
+  <div class="cols">
+    <div class="controls">
+      <label>Metal / crystal <select id="cryMetal"></select></label>
+      <label>Lattice constant a <span class="mono" id="cryAOut">— pm</span>
+        <input type="range" id="cryA" min="250" max="600" value="361" step="0.5"></label>
+      <div class="readouts" id="cryReadouts"></div>
+      <hr class="rule">
+      <h4 class="subhead">BRAGG DIFFRACTION · nλ = 2d·sinθ</h4>
+      <label>Plane (hkl) <input type="text" id="cryPlane" class="mono" value="111" maxlength="3"></label>
+      <label>X-ray λ <span class="mono" id="cryLamOut">154.1 pm (Cu Kα)</span>
+        <input type="range" id="cryLam" min="50" max="250" value="154" step="1"></label>
+      <div class="readouts" id="braggOut"></div>
+      <hr class="rule">
+      <h4 class="subhead">IONIC RADIUS-RATIO RULES</h4>
+      <div class="duo">
+        <label>Cation <select id="rrCat"></select></label>
+        <label>Anion <select id="rrAn"></select></label>
+      </div>
+      <div id="rrOut" class="verdict"></div>
+    </div>
+    <div class="stage">
+      <div class="chart-card">
+        <h3>Unit cell <span class="dim" id="cryStructName"></span></h3>
+        <div id="cryCell"></div>
+        <div id="cryFacts"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== 14 QUAL TESTS ==================== -->
+<section class="panel" id="panel-qualtests">
+  <div class="panel-head">
+    <h2><span class="mod">MODULE 14</span>Qualitative Analysis <em>· flame tests &amp; identification</em></h2>
+    <p class="lede">The detective kit: flame colors with their real emission wavelengths, gas tests,
+    ion tests, and organic spot tests — run them and watch what a chemist watches.</p>
+  </div>
+  <div class="cols">
+    <div class="controls">
+      <label>Test family
+        <select id="qtCat">
+          <option value="flame">🔥 flame tests (cations)</option>
+          <option value="gas">💨 gas identification</option>
+          <option value="ion">🧪 ion tests (wet)</option>
+          <option value="organic">⚗️ organic spot tests</option>
+        </select>
+      </label>
+      <label>Unknown / test <select id="qtSel"></select></label>
+      <button type="button" class="run" id="qtRun">RUN TEST ▶</button>
+    </div>
+    <div class="stage">
+      <div class="chart-card">
+        <h3>Bench view</h3>
+        <canvas id="qtFlame" width="560" height="270"></canvas>
+      </div>
+      <div class="chart-card" id="qtOut"><p class="placeholder">Choose a test and run it.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== ★ PLAYGROUND ==================== -->
+<section class="panel" id="panel-playground">
+  <div class="play-head">
+    <h2>The Chemistry Playground <span class="wiggle">🧪</span></h2>
+    <p>Real science, maximum fun. Every experiment here is the honest truth — just told with more confetti.</p>
+    <div class="safety-legend">
+      <span class="badge kitchen">🏠 kitchen-safe with a grown-up</span>
+      <span class="badge goggles">🥽 school lab demo</span>
+      <span class="badge pro">🎓 pros only — watch, don't try</span>
+    </div>
+  </div>
+  <div class="play-grid" id="playGrid"></div>
+  <div class="play-detail" id="playDetail" hidden>
+    <button class="play-back" id="playBack">← back to all experiments</button>
+    <div class="play-detail-inner">
+      <div class="play-stage-wrap">
+        <canvas id="playCanvas" width="420" height="420"></canvas>
+        <button class="run play-run" id="playRun">DO IT AGAIN! 🔁</button>
+      </div>
+      <div class="play-info" id="playInfo"></div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="colophon">
+  <p><b>Grounded in:</b> <a href="https://cantera.org" target="_blank" rel="noopener">Cantera 3.2</a> · GRI-Mech 3.0 ·
+  CRC Handbook standard potentials &amp; K<sub>sp</sub> (25 °C) · IUPAC 2021 atomic weights ·
+  representative literature yields. Simulation ≠ supervision: real chemistry needs a real adult.</p>
+</footer>
+
+<script src="js/charts.js"></script>
+<script src="js/labs.js"></script>
+<script src="js/labs2.js"></script>
+<script src="js/bench.js"></script>
+<script src="js/play.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
