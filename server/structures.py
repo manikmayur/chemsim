@@ -11,7 +11,7 @@ from functools import lru_cache
 from rdkit import Chem
 from rdkit.Chem.Draw import rdMolDraw2D
 
-INK_DARK = "#e8e4d8"    # light ink for the dark instrument theme
+INK_DARK = "#2a241d"    # printed-page ink for the (light, book-style) main theme
 INK_LIGHT = "#33261f"   # dark ink for the kids/light theme
 
 

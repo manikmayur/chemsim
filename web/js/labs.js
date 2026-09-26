@@ -36,6 +36,10 @@ async function initKinetics() {
   const defaults = Object.fromEntries(mechs.map(m => [m.id, m.defaultX]));
   sel.onchange = () => { $("kinX").value = defaults[sel.value]; };
   eqSel.onchange = () => { $("eqX").value = defaults[eqSel.value]; };
+  ChemPicker.attach($("kinX"), { mode: "mixture", mechanism: () => sel.value,
+                                 placeholder: "add a species: methane, oxygen, hydroxyl…" });
+  ChemPicker.attach($("eqX"), { mode: "mixture", mechanism: () => eqSel.value,
+                                placeholder: "add a species: methane, oxygen, hydroxyl…" });
 
   const bindRange = (rid, oid, f) => { $(rid).oninput = () => { $(oid).textContent = f($(rid).value); }; };
   bindRange("kinT", "kinTOut", v => `${v} K`);
@@ -70,7 +74,7 @@ async function initKinetics() {
         x: res.time_s, series: ranked, xLabel: "t (s)", logX: true,
       });
       ChemCharts.lineChart($("kinTempChart"), {
-        x: res.time_s, series: [{ name: "T (K)", values: res.temperature_K, color: "#ffb454" }],
+        x: res.time_s, series: [{ name: "T (K)", values: res.temperature_K, color: "#9a3412" }],
         xLabel: "t (s)", logX: true,
       });
     } catch (err) { showError(out, err); }
@@ -163,40 +167,40 @@ async function initElectrochem() {
     <svg viewBox="0 0 560 300">
       <defs>
         <marker id="earrow" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="7" markerHeight="7" orient="auto">
-          <path d="M0 0 L8 4 L0 8 Z" fill="#ffb454"/>
+          <path d="M0 0 L8 4 L0 8 Z" fill="#9a3412"/>
         </marker>
       </defs>
       <!-- wire + voltmeter -->
       <path d="M120 150 L120 60 L245 60" fill="none" stroke="#8a8f9c" stroke-width="3"/>
       <path d="M315 60 L440 60 L440 150" fill="none" stroke="#8a8f9c" stroke-width="3"/>
-      <circle cx="280" cy="60" r="36" fill="#0a0c10" stroke="#ffb454" stroke-width="2"/>
-      <text x="280" y="56" text-anchor="middle" font-family="IBM Plex Mono" font-size="14" font-weight="600" fill="#ffb454">${res.E_cell.toFixed(2)}V</text>
-      <text x="280" y="74" text-anchor="middle" font-family="IBM Plex Mono" font-size="9" fill="#898781">${spont ? "GALVANIC" : "NEEDS DRIVING"}</text>
-      ${spont ? `<path d="M132 70 L240 70" fill="none" stroke="#ffb454" stroke-width="1.6" stroke-dasharray="6 5" marker-end="url(#earrow)">
+      <circle cx="280" cy="60" r="36" fill="#fffcf5" stroke="#9a3412" stroke-width="2"/>
+      <text x="280" y="56" text-anchor="middle" font-family="IBM Plex Mono" font-size="14" font-weight="600" fill="#9a3412">${res.E_cell.toFixed(2)}V</text>
+      <text x="280" y="74" text-anchor="middle" font-family="IBM Plex Mono" font-size="9" fill="#7d7263">${spont ? "GALVANIC" : "NEEDS DRIVING"}</text>
+      ${spont ? `<path d="M132 70 L240 70" fill="none" stroke="#9a3412" stroke-width="1.6" stroke-dasharray="6 5" marker-end="url(#earrow)">
         <animate attributeName="stroke-dashoffset" from="22" to="0" dur="0.9s" repeatCount="indefinite"/></path>
-      <path d="M320 70 L428 70" fill="none" stroke="#ffb454" stroke-width="1.6" stroke-dasharray="6 5" marker-end="url(#earrow)">
+      <path d="M320 70 L428 70" fill="none" stroke="#9a3412" stroke-width="1.6" stroke-dasharray="6 5" marker-end="url(#earrow)">
         <animate attributeName="stroke-dashoffset" from="22" to="0" dur="0.9s" repeatCount="indefinite"/></path>
-      <text x="186" y="88" text-anchor="middle" font-size="10" font-family="IBM Plex Mono" fill="#ffb454">e⁻</text>
-      <text x="374" y="88" text-anchor="middle" font-size="10" font-family="IBM Plex Mono" fill="#ffb454">e⁻</text>` : ""}
+      <text x="186" y="88" text-anchor="middle" font-size="10" font-family="IBM Plex Mono" fill="#9a3412">e⁻</text>
+      <text x="374" y="88" text-anchor="middle" font-size="10" font-family="IBM Plex Mono" fill="#9a3412">e⁻</text>` : ""}
       <!-- beakers -->
       <g>
         <rect x="55" y="160" width="130" height="110" rx="8" fill="${a.color}" opacity="0.35"/>
-        <rect x="55" y="160" width="130" height="110" rx="8" fill="none" stroke="rgba(235,240,255,.4)" stroke-width="2.5"/>
+        <rect x="55" y="160" width="130" height="110" rx="8" fill="none" stroke="rgba(60,45,30,.4)" stroke-width="2.5"/>
         <rect x="112" y="120" width="16" height="120" fill="${mcol[a.metal] || "#999"}" rx="2"/>
-        <text x="120" y="292" text-anchor="middle" font-family="IBM Plex Mono" font-size="12" fill="#e66767">ANODE — ${a.metal} (oxidation)</text>
-        <text x="120" y="255" text-anchor="middle" font-family="IBM Plex Sans" font-size="11" fill="#f2ede2">${a.ion}</text>
+        <text x="120" y="292" text-anchor="middle" font-family="IBM Plex Mono" font-size="12" fill="#c24b4b">ANODE — ${a.metal} (oxidation)</text>
+        <text x="120" y="255" text-anchor="middle" font-family="IBM Plex Sans" font-size="11" fill="#2a241d">${a.ion}</text>
       </g>
       <g>
         <rect x="375" y="160" width="130" height="110" rx="8" fill="${c.color}" opacity="0.35"/>
-        <rect x="375" y="160" width="130" height="110" rx="8" fill="none" stroke="rgba(235,240,255,.4)" stroke-width="2.5"/>
+        <rect x="375" y="160" width="130" height="110" rx="8" fill="none" stroke="rgba(60,45,30,.4)" stroke-width="2.5"/>
         <rect x="432" y="120" width="16" height="120" fill="${mcol[c.metal] || "#999"}" rx="2"/>
-        <text x="440" y="292" text-anchor="middle" font-family="IBM Plex Mono" font-size="12" fill="#3987e5">CATHODE — ${c.metal} (reduction)</text>
-        <text x="440" y="255" text-anchor="middle" font-family="IBM Plex Sans" font-size="11" fill="#f2ede2">${c.ion}</text>
+        <text x="440" y="292" text-anchor="middle" font-family="IBM Plex Mono" font-size="12" fill="#2f6db5">CATHODE — ${c.metal} (reduction)</text>
+        <text x="440" y="255" text-anchor="middle" font-family="IBM Plex Sans" font-size="11" fill="#2a241d">${c.ion}</text>
       </g>
       <!-- salt bridge -->
       <path d="M170 190 L170 165 Q170 150 185 150 L375 150 Q390 150 390 165 L390 190"
             fill="none" stroke="#6b7280" stroke-width="16" stroke-linecap="round" opacity="0.85"/>
-      <text x="280" y="142" text-anchor="middle" font-family="IBM Plex Mono" font-size="10" fill="#898781">SALT BRIDGE (KNO₃)</text>
+      <text x="280" y="142" text-anchor="middle" font-family="IBM Plex Mono" font-size="10" fill="#7d7263">SALT BRIDGE (KNO₃)</text>
       <text x="280" y="166" text-anchor="middle" font-size="10" font-family="IBM Plex Mono" fill="#cfd4d9">← anions · cations →</text>
     </svg>`;
   }
@@ -207,7 +211,7 @@ async function initElectrochem() {
       const frac0 = (0 - min) / (max - min), frac = (h.E0 - min) / (max - min);
       const left = Math.min(frac0, frac) * 100, width = Math.max(Math.abs(frac - frac0) * 100, 0.6);
       const cls = h.id === catId ? "sel-c" : h.id === anId ? "sel-a" : "";
-      const col = h.id === catId ? "#3987e5" : h.id === anId ? "#e66767" : "#38404f";
+      const col = h.id === catId ? "#2f6db5" : h.id === anId ? "#c24b4b" : "#b8ab95";
       return `<div class="ladder-row ${cls}">
         <span class="e0">${h.E0.toFixed(3)}</span>
         <span class="ladder-bar-wrap"><span class="ladder-bar" style="left:${left}%;width:${width}%;background:${col}"></span></span>
@@ -305,34 +309,167 @@ async function initSynthesis() {
 
 /* ============================ STOICHIOMETRY ============================ */
 function initStoich() {
-  let lastBalance = null;
+  ChemPicker.attach($("stEq"), { mode: "equation", placeholder: "search to add: iron, oxygen, potassium permanganate…" });
+  let bal = null;          // last /balance response
+  let chosen = null;       // coefficients in use for yields (unique balance, or the chosen mixture)
+  let weights = [];        // mixture weights per independent reaction
+
+  const gcd = (a, b) => b ? gcd(b, a % b) : Math.abs(a);
+  const species = () => bal.reactants.concat(bal.products);
+  const nr = () => bal.reactants.length;
+  const fmtEq = c => {
+    const side = (list, cs) => list.map((s, i) => [s.formula, cs[i]]).filter(([, k]) => k)
+      .map(([f, k]) => `${k === 1 ? "" : k + " "}${f}`).join(" + ");
+    return `${side(bal.reactants, c.slice(0, nr()))} → ${side(bal.products, c.slice(nr()))}`;
+  };
+
+  function redoxHTML(r) {
+    if (!r) return "";
+    if (!r.isRedox && r.undetermined && r.undetermined.length)
+      return `<p class="redox-line">Redox status undetermined — ${r.note}.</p>`;
+    if (!r.isRedox) return `<p class="redox-line">Not a redox reaction: no element changes oxidation state.</p>`;
+    const ok = r.electronsBalanced;
+    const free = (r.freeElectronsIn || r.freeElectronsOut)
+      ? ` · free e⁻ ${r.freeElectronsIn ? "consumed " + r.freeElectronsIn : ""}${r.freeElectronsOut ? " released " + r.freeElectronsOut : ""}` : "";
+    return `<div class="redox">
+      ${r.changes.map(c => `<div class="redox-row"><b>${c.element}</b>
+        <span class="mono">${c.from.join(", ") || "—"} → ${c.to.join(", ") || "—"}</span>
+        <span class="${c.role.startsWith("oxid") ? "ox" : "red"}">${c.role}</span>
+        <span class="mono dim">${c.electrons} e⁻</span></div>`).join("")}
+      <div class="redox-check ${ok ? "ok" : ok === false ? "bad" : ""}">
+        electrons lost ${r.electronsLost} ${ok ? "=" : "vs"} gained ${r.electronsGained}${free}
+        ${ok ? "· redox balanced ✓" : ok === false ? "· NOT balanced" : ""}</div>
+      ${r.note ? `<p class="hint">${r.note}</p>` : ""}
+    </div>`;
+  }
+
+  function ledgerHTML(c) {
+    const rows = species().map((s, i) => `<tr class="${c[i] === 0 ? "absent" : ""}">
+      <td class="mono">${s.formula}</td><td class="num">${c[i]}</td><td class="num">${s.charge ? (s.charge > 0 ? "+" : "") + s.charge : "0"}</td>
+      <td class="num">${s.electron ? "—" : s.molarMass}</td><td class="dim">${i < nr() ? "reactant" : "product"}${c[i] === 0 ? " (not formed / not used)" : ""}</td></tr>`).join("");
+    return `<table class="ledger"><thead><tr><th>species</th><th>coeff</th><th>charge</th><th>molar mass</th><th>role</th></tr></thead>
+      <tbody>${rows}</tbody></table>`;
+  }
+
+  function distributionHTML(c) {
+    const prods = bal.products.map((p, i) => ({ f: p.formula, n: c[nr() + i], m: c[nr() + i] * p.molarMass, e: p.electron }))
+      .filter(p => !p.e);
+    const N = prods.reduce((a, p) => a + p.n, 0) || 1, M = prods.reduce((a, p) => a + p.m, 0) || 1;
+    const colors = ["#9a3412", "#2f6db5", "#157a57", "#a86b00", "#6c5fc7", "#b8406f"];
+    const bar = key => `<div class="dist-bar">${prods.map((p, i) => p[key] ? `<span style="flex:${p[key]};background:${colors[i % colors.length]}"
+         title="${p.f}: ${(100 * p[key] / (key === "n" ? N : M)).toFixed(1)} %"></span>` : "").join("")}</div>`;
+    return `<div class="dist">
+      <div class="dist-legend">${prods.map((p, i) => `<span><span class="sw-inline" style="background:${colors[i % colors.length]}"></span>${p.f}
+        <b>${(100 * p.n / N).toFixed(1)} mol%</b> · ${(100 * p.m / M).toFixed(1)} wt%</span>`).join("")}</div>
+      <div class="dist-row"><span class="dim">by moles</span>${bar("n")}</div>
+      <div class="dist-row"><span class="dim">by mass</span>${bar("m")}</div>
+    </div>`;
+  }
+
+  function amountsPanel() {
+    const rs = bal.reactants.filter((r, i) => !r.electron && chosen[i] > 0);
+    const ps = bal.products.filter((p, i) => !p.electron && chosen[nr() + i] > 0);
+    $("stAmounts").innerHTML =
+      `<h4 class="subhead" style="margin-top:6px">MASS SUPPLIED (g) — fill any</h4>` +
+      rs.map(r => `
+        <div class="amount-row">
+          <span class="f">${r.formula} <span class="dim">(${r.molarMass} g/mol)</span></span>
+          <input type="number" min="0" step="any" placeholder="g" data-formula="${r.formula}" class="mono st-amt">
+        </div>`).join("") + `
+      <div class="amount-row"><span class="f">target product</span>
+        <select id="stTarget" class="mono">${ps.map(p => `<option>${p.formula}</option>`).join("")}</select></div>
+      <div class="amount-row">
+        <span class="f">actual yield of target <span class="dim">(optional)</span></span>
+        <input type="number" min="0" step="any" placeholder="g" id="stActual" class="mono">
+      </div>
+      <button type="button" class="run" style="margin-top:10px" id="stYieldBtn">COMPUTE YIELD ▶</button>`;
+    $("stYieldBtn").onclick = computeYield;
+  }
 
   async function balance() {
     const out = $("stReadouts"), res = $("stResult");
     try {
-      const bal = await api.post("/api/stoich/balance", { equation: $("stEq").value });
-      lastBalance = bal;
-      readouts(out, [["STATUS", "balanced ✓", "pos"]]);
-      // amount inputs for each reactant
-      $("stAmounts").innerHTML =
-        `<h4 class="subhead" style="margin-top:6px">MASS SUPPLIED (g) — fill any</h4>` +
-        bal.reactants.map(r => `
-          <div class="amount-row">
-            <span class="f">${r.formula} <span class="dim">(${r.molarMass} g/mol)</span></span>
-            <input type="number" min="0" step="any" placeholder="g" data-formula="${r.formula}" class="mono st-amt">
-          </div>`).join("") + `
-        <div class="amount-row">
-          <span class="f">actual yield of ${bal.products[0].formula} <span class="dim">(optional)</span></span>
-          <input type="number" min="0" step="any" placeholder="g" id="stActual" class="mono">
-        </div>
-        <button type="button" class="run" style="margin-top:10px" id="stYieldBtn">COMPUTE YIELD ▶</button>`;
-      $("stYieldBtn").onclick = computeYield;
-      res.innerHTML = `<div class="balanced-eq">${bal.balanced}</div>
-        <table class="ledger"><thead><tr><th>species</th><th>coeff</th><th>molar mass</th><th>role</th></tr></thead><tbody>
-        ${bal.reactants.map(r => `<tr><td class="mono">${r.formula}</td><td class="num">${r.coefficient}</td><td class="num">${r.molarMass}</td><td class="dim">reactant</td></tr>`).join("")}
-        ${bal.products.map(p => `<tr><td class="mono">${p.formula}</td><td class="num">${p.coefficient}</td><td class="num">${p.molarMass}</td><td class="dim">product</td></tr>`).join("")}
-        </tbody></table>`;
-    } catch (err) { showError(out, err); $("stAmounts").innerHTML = ""; }
+      bal = await api.post("/api/stoich/balance", { equation: $("stEq").value });
+      if (!bal.underdetermined) {
+        chosen = bal.coefficients;
+        readouts(out, [["STATUS", "balanced ✓", "pos"],
+                       ["CONSERVED", "atoms" + (species().some(s => s.charge || s.electron) ? " + charge" : ""), "pos"],
+                       ["REDOX", bal.redox.isRedox ? (bal.redox.electronsBalanced ? "e⁻ balanced ✓" : "check") : "none", bal.redox.isRedox && bal.redox.electronsBalanced === false ? "neg" : "pos"]]);
+        res.innerHTML = `<div class="balanced-eq">${bal.balanced}</div>${ledgerHTML(chosen)}
+          <h4 class="subhead" style="margin:16px 0 8px">REDOX AUDIT · OXIDATION STATES</h4>${redoxHTML(bal.redox)}
+          ${bal.notes && bal.notes.length ? `<p class="hint">Note: ${bal.notes.join("; ")}.</p>` : ""}`;
+        amountsPanel();
+        return;
+      }
+      renderFamily();
+    } catch (err) { $("stAmounts").innerHTML = ""; showError(out, err); }
+  }
+
+  function renderFamily() {
+    const k = bal.independent.length;
+    weights = bal.examples.length ? bal.examples[0].weights.slice() : Array(k).fill(1);
+    readouts($("stReadouts"), [["STATUS", `${k} independent reactions`, "neg"],
+                               ["BALANCES", "infinitely many — pick a mixture"]]);
+    $("stResult").innerHTML = `
+      <p class="keyidea">${bal.explanation}</p>
+      ${bal.notes && bal.notes.length ? `<p class="hint">Note: ${bal.notes.join("; ")}.</p>` : ""}
+      <h4 class="subhead" style="margin:16px 0 8px">ELEMENTARY REACTIONS (every balance is a mix of these)</h4>
+      <div class="indep">${bal.independent.map((r, i) => `
+        <div class="indep-card">
+          <div class="indep-head"><span class="mono">R${i + 1}</span> <span class="mono eq">${r.balanced}</span>
+            <button type="button" class="linkish" data-only="${i}">use only R${i + 1}</button></div>
+          ${redoxHTML(r.redox)}
+        </div>`).join("")}</div>
+      <h4 class="subhead" style="margin:18px 0 8px">MIX THEM — RELATIVE EXTENT OF EACH REACTION</h4>
+      <div class="mix-sliders">${bal.independent.map((r, i) => `
+        <label class="mix-s"><span class="mono">R${i + 1}</span>
+          <input type="range" min="0" max="10" step="1" value="${weights[i]}" data-w="${i}">
+          <span class="mono" id="stW${i}">${weights[i]}</span></label>`).join("")}</div>
+      <div id="stMix"></div>
+      <h4 class="subhead" style="margin:18px 0 8px">ALL SMALL-INTEGER BALANCES <span class="dim">(click one to use it)</span></h4>
+      <div class="mix-table-wrap"><table class="ledger mix-table">
+        <thead><tr><th>mix</th><th>balanced equation</th>${bal.products.filter(p => !p.electron).map(p => `<th>${p.formula}<br><span class="dim">mol% · wt%</span></th>`).join("")}</tr></thead>
+        <tbody>${bal.examples.map((e, j) => `<tr data-ex="${j}" class="${e.allSpeciesPresent ? "" : "partial"}">
+          <td class="mono">${e.weights.map((w, i) => w ? `${w}·R${i + 1}` : "").filter(Boolean).join(" + ")}</td>
+          <td class="mono">${e.balanced}</td>
+          ${e.productMolPct.map((m, i) => `<td class="num">${m.molPct} · ${e.productMassPct[i].massPct}</td>`).join("")}
+        </tr>`).join("")}</tbody></table></div>`;
+    const res = $("stResult");
+    res.querySelectorAll("[data-w]").forEach(inp => inp.oninput = () => {
+      weights[+inp.dataset.w] = +inp.value; $("stW" + inp.dataset.w).textContent = inp.value; updateMix();
+    });
+    res.querySelectorAll("[data-only]").forEach(b => b.onclick = () => {
+      weights = weights.map((_, i) => i === +b.dataset.only ? 1 : 0); syncSliders(); updateMix();
+    });
+    res.querySelectorAll("tr[data-ex]").forEach(tr => tr.onclick = () => {
+      weights = bal.examples[+tr.dataset.ex].weights.slice(); syncSliders(); updateMix();
+      $("stMix").scrollIntoView({ block: "nearest", behavior: "smooth" });
+    });
+    updateMix();
+  }
+
+  function syncSliders() {
+    weights.forEach((w, i) => {
+      const inp = document.querySelector(`#stResult [data-w="${i}"]`);
+      if (inp) { inp.value = w; $("stW" + i).textContent = w; }
+    });
+  }
+
+  function updateMix() {
+    const modes = bal.independent.map(r => r.coefficients);
+    let c = modes[0].map((_, j) => modes.reduce((a, m, i) => a + weights[i] * m[j], 0));
+    if (c.every(x => x === 0)) {
+      $("stMix").innerHTML = `<p class="placeholder">Set at least one reaction above zero.</p>`;
+      $("stAmounts").innerHTML = ""; chosen = null; return;
+    }
+    const g = c.filter(Boolean).reduce(gcd);
+    c = c.map(x => x / g);
+    chosen = c;
+    const active = weights.map((w, i) => w ? `${w}·R${i + 1}` : "").filter(Boolean).join(" + ");
+    $("stMix").innerHTML = `<div class="balanced-eq">${fmtEq(c)}</div>
+      <p class="hint">= ${active}. A non-negative combination of balanced reactions conserves every atom, the charge and the electrons automatically.</p>
+      ${distributionHTML(c)}${ledgerHTML(c)}`;
+    amountsPanel();
   }
 
   async function computeYield() {
@@ -344,8 +481,9 @@ function initStoich() {
     if (!Object.keys(amounts).length) { showError(out, new Error("enter at least one reactant mass")); return; }
     try {
       const y = await api.post("/api/stoich/yield", {
-        equation: $("stEq").value, amounts_g: amounts,
+        equation: $("stEq").value, amounts_g: amounts, target: $("stTarget").value,
         actualYield_g: $("stActual").value ? +$("stActual").value : null,
+        coefficients: bal.underdetermined ? chosen : null,
       });
       const rows = [
         ["LIMITING REAGENT", y.limitingReagent, "neg"],
@@ -354,16 +492,20 @@ function initStoich() {
       ];
       if (y.percentYield != null) rows.push(["PERCENT YIELD", y.percentYield + " %", y.percentYield > 100 ? "neg" : "pos"]);
       readouts(out, rows);
-      // rebuild ledger with limiting highlight + excess info
       const excess = Object.fromEntries((y.excessReagents || []).map(x => [x.formula, x]));
-      const res = $("stResult");
-      res.innerHTML = `<div class="balanced-eq">${y.balanced}</div>
+      const box = bal.underdetermined ? $("stYieldBox") || (() => {
+        const d = document.createElement("div"); d.id = "stYieldBox"; $("stMix").after(d); return d; })() : $("stResult");
+      box.innerHTML = `${bal.underdetermined ? "" : `<div class="balanced-eq">${y.balanced}</div>`}
+        <h4 class="subhead" style="margin:14px 0 6px">YIELD FOR ${bal.underdetermined ? "THIS MIXTURE" : "THIS REACTION"}</h4>
         <table class="ledger"><thead><tr><th>reactant</th><th>supplied (mol)</th><th>left over (g)</th></tr></thead><tbody>
         ${Object.entries(y.suppliedMoles).map(([f, mol]) => `
           <tr class="${f === y.limitingReagent ? "limiting" : ""}">
             <td class="mono">${f}</td><td class="num">${mol}</td>
             <td class="num">${f === y.limitingReagent ? "0 (all consumed)" : (excess[f] ? excess[f].excessGrams : "—")}</td>
           </tr>`).join("")}
+        </tbody></table>
+        <table class="ledger" style="margin-top:10px"><thead><tr><th>product</th><th>theoretical (mol)</th><th>theoretical (g)</th></tr></thead><tbody>
+        ${y.allProducts.map(p => `<tr><td class="mono">${p.formula}</td><td class="num">${p.mol}</td><td class="num">${p.grams}</td></tr>`).join("")}
         </tbody></table>
         <div class="yield-meter">
           <h4 class="subhead" style="margin:14px 0 6px">THEORETICAL → ${y.theoreticalYieldGrams} g ${y.target}

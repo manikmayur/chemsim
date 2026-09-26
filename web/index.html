@@ -6,11 +6,11 @@
 <title>ChemSim — The Reaction Bench</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,500;9..144,700;9..144,900&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,500;9..144,700;9..144,900&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='80' font-size='80'>⚗️</text></svg>">
 </head>
-<body data-palette="#3987e5,#199e70,#c98500,#008300,#9085e9,#e66767,#d55181,#d95926">
+<body data-palette="#2f6db5,#157a57,#a86b00,#2d7a2d,#6c5fc7,#c24b4b,#b8406f,#b5501f">
 
 <header class="masthead">
   <div class="wordmark">
@@ -46,6 +46,8 @@
   <button class="chan" data-panel="crystals"><span class="chan-no">13</span>Crystals</button>
   <button class="chan" data-panel="qualtests"><span class="chan-no">14</span>Qual Tests</button>
   <button class="chan" data-panel="ptable"><span class="chan-no">15</span>Periodic Table</button>
+  <button class="chan" data-panel="alloys"><span class="chan-no">16</span>Alloys &amp; Eutectics</button>
+  <button class="chan kg-chan" data-panel="kg"><span class="chan-no">17</span>Knowledge Graph</button>
   <button class="chan play-chan" data-panel="playground"><span class="chan-no">★</span>Playground</button>
 </nav>
 
@@ -71,7 +73,7 @@
       </label>
       <label>Mixture (mole ratios)
         <input type="text" id="kinX" class="mono" value="CH4:1, O2:2, N2:7.52" spellcheck="false">
-        <small class="hint">stoichiometric methane–air shown; edit freely, e.g. <code>H2:2, O2:1</code></small>
+        <small class="hint">stoichiometric methane–air shown; edit freely, e.g. <code>H2:2, O2:1</code>, or search below — only species in the selected mechanism are offered</small>
       </label>
       <label>Reactor
         <select id="kinReactor">
@@ -228,7 +230,7 @@
     <form class="controls" id="stForm">
       <label>Equation (unbalanced is fine)
         <input type="text" id="stEq" class="mono" value="Fe + O2 -> Fe2O3" spellcheck="false">
-        <small class="hint">try <code>KMnO4 + HCl -> KCl + MnCl2 + H2O + Cl2</code></small>
+        <small class="hint">try <code>KMnO4 + HCl -> KCl + MnCl2 + H2O + Cl2</code> — or search and add species below</small>
       </label>
       <button type="submit" class="run">BALANCE ▶</button>
       <div id="stAmounts"></div>
@@ -263,15 +265,15 @@
             <clipPath id="liquidClip"><path d="M78 120 L78 288 Q78 306 96 306 L204 306 Q222 306 222 288 L222 120 Z"/></clipPath>
           </defs>
           <g clip-path="url(#liquidClip)">
-            <rect id="liquid" x="70" y="170" width="160" height="140" fill="#22303c"/>
+            <rect id="liquid" x="70" y="170" width="160" height="140" fill="#d8e4ea"/>
             <g id="bubbles"></g>
             <g id="precip"></g>
           </g>
           <path d="M70 60 L78 60 L78 288 Q78 306 96 306 L204 306 Q222 306 222 288 L222 60 L230 60"
-                fill="none" stroke="rgba(235,240,255,.5)" stroke-width="4" stroke-linecap="round"/>
-          <line x1="222" y1="120" x2="212" y2="120" stroke="rgba(235,240,255,.35)" stroke-width="2"/>
-          <line x1="222" y1="180" x2="212" y2="180" stroke="rgba(235,240,255,.35)" stroke-width="2"/>
-          <line x1="222" y1="240" x2="212" y2="240" stroke="rgba(235,240,255,.35)" stroke-width="2"/>
+                fill="none" stroke="rgba(60,45,30,.5)" stroke-width="4" stroke-linecap="round"/>
+          <line x1="222" y1="120" x2="212" y2="120" stroke="rgba(60,45,30,.35)" stroke-width="2"/>
+          <line x1="222" y1="180" x2="212" y2="180" stroke="rgba(60,45,30,.35)" stroke-width="2"/>
+          <line x1="222" y1="240" x2="212" y2="240" stroke="rgba(60,45,30,.35)" stroke-width="2"/>
           <g id="hazardFlash" opacity="0">
             <rect x="60" y="40" width="180" height="280" fill="none"/>
             <text x="150" y="90" text-anchor="middle" font-size="44">⚠️</text>
@@ -352,6 +354,10 @@
       <h4 class="subhead">EQUILIBRIUM · ICE SOLVER</h4>
       <label>Reaction <select id="icePreset"></select></label>
       <label>Kc <input type="number" id="iceK" class="mono" value="0.0046" min="1e-12" step="any"></label>
+      <div id="iceCustom" hidden>
+        <input type="text" id="iceEq" class="mono" value="N2 + H2 -> NH3" spellcheck="false">
+        <button type="button" class="run small" id="iceBuild">BALANCE &amp; SET UP ▶</button>
+      </div>
       <div id="iceInits"></div>
       <button type="button" class="run" id="iceRun">SOLVE ICE ▶</button>
       <div class="readouts" id="iceReadouts"></div>
@@ -535,15 +541,15 @@
 <!-- ==================== 13 CRYSTALS ==================== -->
 <section class="panel" id="panel-crystals">
   <div class="panel-head">
-    <h2><span class="mod">MODULE 13</span>Crystal Chemistry <em>· lattices, density &amp; diffraction</em></h2>
-    <p class="lede">Unit cells of real metals — compute density from the lattice constant and check it
-    against reality. Radius-ratio structure prediction and a Bragg diffraction calculator.</p>
+    <h2><span class="mod">MODULE 13</span>Crystal Chemistry <em>· lattices, diffraction &amp; potentials</em></h2>
+    <p class="lede">Real unit cells in three dimensions — metals and ionic crystals — with every measurement,
+    a computed powder X-ray pattern, and the potentials that hold each lattice together.</p>
   </div>
   <div class="cols">
     <div class="controls">
-      <label>Metal / crystal <select id="cryMetal"></select></label>
+      <label>Crystal <select id="cryMetal"></select></label>
       <label>Lattice constant a <span class="mono" id="cryAOut">— pm</span>
-        <input type="range" id="cryA" min="250" max="600" value="361" step="0.5"></label>
+        <input type="range" id="cryA" min="200" max="700" value="361" step="0.5"></label>
       <div class="readouts" id="cryReadouts"></div>
       <hr class="rule">
       <h4 class="subhead">BRAGG DIFFRACTION · nλ = 2d·sinθ</h4>
@@ -561,9 +567,43 @@
     </div>
     <div class="stage">
       <div class="chart-card">
-        <h3>Unit cell <span class="dim" id="cryStructName"></span></h3>
-        <div id="cryCell"></div>
+        <h3>Unit cell in 3-D <span class="dim" id="cryStructName"></span></h3>
+        <div class="viewer-bar">
+          <div class="seg" id="cryStyle">
+            <button type="button" data-v="ball" class="on">ball &amp; stick</button>
+            <button type="button" data-v="space">space-filling</button>
+          </div>
+          <div class="seg" id="cryReps">
+            <button type="button" data-v="1" class="on">1 cell</button>
+            <button type="button" data-v="2">2×2×2</button>
+          </div>
+          <label class="check"><input type="checkbox" id="cryBonds" checked> bonds</label>
+          <label class="check"><input type="checkbox" id="cryPlaneShow" checked> show (hkl) plane</label>
+          <label class="check"><input type="checkbox" id="crySpin"> rotate</label>
+          <button type="button" class="linkish" id="cryReset">reset view</button>
+          <button type="button" class="linkish" id="cryKG">lineage in Knowledge Graph →</button>
+        </div>
+        <canvas id="cry3d" height="440" class="viewer3d"></canvas>
+        <div id="cryLegend" class="cry-legend"></div>
+        <p class="hint">Drag to rotate · scroll to zoom · hover an atom for its site · the rubric bond is the measured nearest-neighbour distance.</p>
+      </div>
+      <div class="chart-card">
+        <h3>Measurements <span class="dim">computed from the lattice · compared with experiment</span></h3>
+        <div id="cryMeasure"></div>
         <div id="cryFacts"></div>
+      </div>
+      <div class="chart-card">
+        <h3>Powder X-ray diffraction <span class="dim" id="cryXrdLam">Cu Kα, 154.06 pm</span></h3>
+        <canvas id="cryXrd" height="230"></canvas>
+        <p class="hint" id="cryXrdNote"></p>
+      </div>
+      <div class="chart-card">
+        <h3>Associated potentials <span class="dim">interatomic · lattice · electrochemical · surface</span></h3>
+        <div id="cryPot"></div>
+        <div class="duo-charts" id="cryPotCharts">
+          <div><h4 class="subhead">PAIR POTENTIAL V(r)</h4><canvas id="cryPair" height="220"></canvas></div>
+          <div><h4 class="subhead">LATTICE ENERGY E(a) — SUMMED OVER THE CRYSTAL</h4><canvas id="cryLat" height="220"></canvas></div>
+        </div>
       </div>
     </div>
   </div>
@@ -626,6 +666,140 @@
   <div class="pt-detail" id="ptDetail" hidden></div>
 </section>
 
+<!-- ==================== 16 ALLOYS & EUTECTICS ==================== -->
+<section class="panel" id="panel-alloys">
+  <div class="panel-head">
+    <h2><span class="mod">MODULE 16</span>Alloys &amp; Eutectics <em>· phase diagrams and the lever rule</em></h2>
+    <p class="lede">Binary phase diagrams drawn through measured invariant points. Click anywhere on a diagram to read
+    which phases are present, their compositions and how much of each. An alloy library sits alongside.</p>
+  </div>
+  <div class="cols">
+    <div class="controls">
+      <label>System <select id="alSys"></select></label>
+      <label>Overall composition <span class="mono" id="alXOut"></span>
+        <input type="range" id="alX" min="0" max="100" value="40" step="0.1"></label>
+      <label>Temperature <span class="mono" id="alTOut"></span>
+        <input type="range" id="alT" min="0" max="400" value="200" step="1"></label>
+      <h4 class="subhead">LEVER RULE</h4>
+      <div class="readouts" id="alReadouts"></div>
+      <hr class="rule">
+      <h4 class="subhead">EUTECTIC · MEASURED vs IDEAL MIXING</h4>
+      <div id="alIdeal"></div>
+    </div>
+    <div class="stage">
+      <div class="chart-card">
+        <h3>Phase diagram <span class="dim">liquidus in rubric · solidus solid · solvus dashed · blue tie line = lever rule</span></h3>
+        <canvas id="alDiagram" height="440" style="cursor:crosshair"></canvas>
+        <p class="hint">Boundaries are straight-line interpolations between measured invariant points (melting points, eutectic, maximum solubilities), after Callister and the ASM phase-diagram handbook.</p>
+        <div id="alNote"></div>
+      </div>
+      <div class="chart-card">
+        <h3>Alloy library <span class="dim">nominal compositions, measured properties</span></h3>
+        <div class="al-grid">
+          <div class="al-list" id="alList"></div>
+          <div class="al-detail" id="alDetail"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== 17 KNOWLEDGE GRAPH ==================== -->
+<section class="panel" id="panel-kg">
+  <div class="panel-head">
+    <h2><span class="mod">MODULE 17</span>Knowledge Graph <em>· the lineage of every substance</em></h2>
+    <p class="lede">Every atom, molecule, ion and material used anywhere in this lab is a node. Follow how it is made
+    and with what yield, how it is identified, its spectra, its crystal structure and potentials, and the source of each fact.
+    Add your own facts, learn compounds from PubChem, and share the graph as JSON-LD or Turtle.</p>
+  </div>
+  <div class="cols kg-cols">
+    <div class="controls">
+      <label>Search the graph
+        <input type="text" id="kgQ" placeholder="aspirin, C2H5OH, brass, Cu2+…" spellcheck="false" autocomplete="off">
+      </label>
+      <label>Type
+        <select id="kgType">
+          <option value="">any</option>
+          <option value="Molecule,Species">molecules</option>
+          <option value="Element">elements</option>
+          <option value="Ion">ions</option>
+          <option value="Complex">complexes</option>
+          <option value="Alloy,EutecticSystem,Polymer">materials</option>
+          <option value="Process">processes</option>
+          <option value="CrystalStructure">crystal structures</option>
+          <option value="Nuclide">nuclides</option>
+          <option value="AnalyticalMethod">analytical methods</option>
+        </select>
+      </label>
+      <div id="kgResults" class="kg-results"></div>
+      <div class="kg-quick">
+        <span class="hint">Try:</span>
+        <button type="button" class="linkish" data-kg-quick="cmp:aspirin">aspirin</button>
+        <button type="button" class="linkish" data-kg-quick="cmp:ammonia">ammonia</button>
+        <button type="button" class="linkish" data-kg-quick="el:Al">aluminium</button>
+        <button type="button" class="linkish" data-kg-quick="mat:ss-304">304 steel</button>
+        <button type="button" class="linkish" data-kg-quick="nuc:C-14">carbon-14</button>
+      </div>
+      <hr class="rule">
+      <div class="readouts" id="kgStats"></div>
+      <hr class="rule">
+      <h4 class="subhead">LEARN FROM PUBCHEM</h4>
+      <div class="kg-inline">
+        <input type="text" id="kgPcQ" placeholder="name or CID, e.g. caffeine" spellcheck="false">
+        <button type="button" class="run small" id="kgPcBtn">FETCH</button>
+      </div>
+      <div class="hint" id="kgPcOut">Pulls identity, SMILES, InChIKey, synonyms and melting/boiling point from PubChem into your layer, with PubChem as the source.</div>
+      <hr class="rule">
+      <h4 class="subhead">SHARE</h4>
+      <div class="kg-links">
+        <a href="/api/kg/export.jsonld" download>full graph · JSON-LD</a>
+        <a href="/api/kg/export.ttl" download>full graph · Turtle (RDF)</a>
+        <a href="/api/kg/export.jsonld?scope=user" download>only your layer · JSON-LD</a>
+        <a href="/api/kg/ontology.ttl" download>the ontology (OWL, Turtle)</a>
+      </div>
+      <label>Import a colleague's bundle (.jsonld)
+        <input type="file" id="kgImport" accept=".jsonld,.json,application/ld+json">
+      </label>
+      <div class="hint" id="kgImportOut">Imported facts are merged into your layer and tagged with the bundle as their source. Existing curated values are never overwritten.</div>
+    </div>
+    <div class="stage">
+      <div class="chart-card kg-card">
+        <div id="kgNode"><p class="placeholder">Search for a species to open its dossier.</p></div>
+      </div>
+      <div class="chart-card">
+        <h3>Neighbourhood <span class="dim">click a node to walk the graph</span></h3>
+        <canvas id="kgGraph" height="400"></canvas>
+        <div class="cry-legend" id="kgLegend"></div>
+      </div>
+      <div class="chart-card">
+        <h3>Add a fact <span class="dim">saved to your layer · every fact needs a source</span></h3>
+        <form id="kgFactForm" class="kg-fact">
+          <div class="duo">
+            <label>Kind
+              <select id="kgFactKind">
+                <option value="fabrication">fabrication route + yield</option>
+                <option value="spectral">spectral peaks</option>
+                <option value="analytical">analytical result</option>
+                <option value="property">property</option>
+                <option value="entity">new substance</option>
+              </select>
+            </label>
+            <label id="kgFactSubjectRow">Subject (id, name or formula)
+              <input type="text" id="kgFactSubject" spellcheck="false">
+            </label>
+          </div>
+          <div id="kgFactFields" class="kg-fact-fields"></div>
+          <label>Source (DOI, URL, book, or lab notebook entry)
+            <input type="text" id="kgFactSource" placeholder="https://doi.org/10.1021/ed…  or  'Lab notebook MM-12, p. 4, 2026-09-26'" spellcheck="false">
+          </label>
+          <button type="submit" class="run">SAVE FACT ▶</button>
+          <div class="hint" id="kgFactOut"></div>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>
+
 <!-- ==================== ★ PLAYGROUND ==================== -->
 <section class="panel" id="panel-playground">
   <div class="play-head">
@@ -659,10 +833,14 @@
 </footer>
 
 <script src="js/charts.js"></script>
+<script src="js/picker.js"></script>
+<script src="js/crystal3d.js"></script>
 <script src="js/labs.js"></script>
 <script src="js/labs2.js"></script>
 <script src="js/bench.js"></script>
 <script src="js/play.js"></script>
+<script src="js/alloys.js"></script>
+<script src="js/kg.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

@@ -47,12 +47,12 @@ async function initWetlab() {
   function renderResult(res) {
     const v = res.visual || {};
     const liquid = $("liquid");
-    liquid.setAttribute("fill", v.color || "#22303c");
+    liquid.setAttribute("fill", v.color || "#d8e4ea");
 
     // temperature
     const dT = v.deltaT || 0;
     $("thermoRead").textContent = `Δ ${dT > 0 ? "+" : ""}${dT.toFixed(1)} °C`;
-    $("thermoRead").style.color = dT > 2 ? "#e66767" : dT < -0.5 ? "#3987e5" : "var(--amber)";
+    $("thermoRead").style.color = dT > 2 ? "#c24b4b" : dT < -0.5 ? "#2f6db5" : "var(--amber)";
 
     // hazard
     if (v.hazard) {

@@ -6,14 +6,14 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import Response
+from fastapi.responses import JSONResponse, PlainTextResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import (coordination, crystals, electrochem, elements, kinetics, nuclear,
-               organic, playground, polymers, qualtests, rxnlab, solutions,
+from . import (coordination, crystals, electrochem, elements, kinetics, knowledge, materials,
+               nuclear, ontology, organic, playground, polymers, qualtests, rxnlab, solutions,
                stoich, structures, synthesis, wetlab)
 
 app = FastAPI(title="ChemSim Lab", version="1.0.0",
@@ -27,6 +27,14 @@ WEB_DIR = Path(__file__).resolve().parent.parent / "web"
 
 def _bad(e: Exception) -> HTTPException:
     return HTTPException(status_code=400, detail=str(e))
+
+
+def _note(formulas, module):
+    """Species used in an equation join the knowledge graph (best effort)."""
+    try:
+        knowledge.note_usage([f for f in formulas if f], module)
+    except Exception as exc:  # never break a calculation over bookkeeping
+        print("KG usage note failed:", exc)
 
 
 # ------------------------------------------------------------------ kinetics
@@ -49,10 +57,12 @@ def api_mechanisms():
 @app.post("/api/kinetics/simulate")
 def api_simulate(req: KineticsReq):
     try:
-        return kinetics.simulate(req.mechanism, req.temperature_K, req.pressure_atm,
-                                 req.composition, req.reactorType, req.t_end, req.species)
+        out = kinetics.simulate(req.mechanism, req.temperature_K, req.pressure_atm,
+                                req.composition, req.reactorType, req.t_end, req.species)
     except ValueError as e:
         raise _bad(e)
+    _note([p.split(":")[0].strip() for p in req.composition.split(",")], "kinetics")
+    return out
 
 
 class EquilibriumReq(BaseModel):
@@ -127,20 +137,25 @@ class YieldReq(BaseModel):
     amounts_g: dict[str, float]
     target: str | None = None
     actualYield_g: float | None = None
+    coefficients: list[int] | None = None   # one chosen balance of an under-determined equation
 
 
 @app.post("/api/stoich/balance")
 def api_balance(req: BalanceReq):
     try:
-        return stoich.balance_equation(req.equation)
+        out = stoich.balance_equation(req.equation)
     except (stoich.FormulaError, ValueError) as e:
         raise _bad(e)
+    _note([r["formula"] for r in out["reactants"] + out["products"] if not r["charge"] and not r["electron"]],
+          "stoich")
+    return out
 
 
 @app.post("/api/stoich/yield")
 def api_yield(req: YieldReq):
     try:
-        return stoich.yield_analysis(req.equation, req.amounts_g, req.target, req.actualYield_g)
+        return stoich.yield_analysis(req.equation, req.amounts_g, req.target, req.actualYield_g,
+                                     req.coefficients)
     except (stoich.FormulaError, ValueError) as e:
         raise _bad(e)
 
@@ -497,8 +512,31 @@ class BraggReq(BaseModel):
 
 @app.get("/api/crystals/library")
 def api_crystal_library():
-    return {"structures": crystals.structures(), "metals": crystals.metals(),
-            "ions": crystals.ions()}
+    return crystals.library()
+
+
+@app.get("/api/crystals/cell3d/{cid}")
+def api_cell3d(cid: str, reps: int = 1):
+    try:
+        return crystals.cell3d(cid, reps)
+    except ValueError as e:
+        raise _bad(e)
+
+
+@app.get("/api/crystals/xrd/{cid}")
+def api_xrd(cid: str, wavelength_pm: float = 154.06):
+    try:
+        return crystals.xrd_pattern(cid, min(max(wavelength_pm, 40.0), 250.0))
+    except ValueError as e:
+        raise _bad(e)
+
+
+@app.get("/api/crystals/potentials/{cid}")
+def api_potentials(cid: str):
+    try:
+        return crystals.potentials(cid)
+    except ValueError as e:
+        raise _bad(e)
 
 
 @app.post("/api/crystals/density")
@@ -557,6 +595,149 @@ def api_element(z: int):
         return elements.get_element(z)
     except ValueError as e:
         raise _bad(e)
+
+
+# -------------------------------------------------------------- alloys
+
+class LeverReq(BaseModel):
+    system: str
+    x: float = Field(..., ge=0, le=100)
+    T: float = Field(..., ge=-100, le=3000)
+
+
+@app.get("/api/alloys")
+def api_alloys():
+    return materials.listing()
+
+
+@app.get("/api/alloys/alloy/{aid}")
+def api_alloy(aid: str):
+    try:
+        return materials.alloy_detail(aid)
+    except ValueError as e:
+        raise _bad(e)
+
+
+@app.get("/api/alloys/eutectic/{sid}")
+def api_eutectic(sid: str):
+    try:
+        return materials.eutectic_system(sid)
+    except ValueError as e:
+        raise _bad(e)
+
+
+@app.post("/api/alloys/lever")
+def api_lever(req: LeverReq):
+    try:
+        return materials.lever(req.system, req.x, req.T)
+    except ValueError as e:
+        raise _bad(e)
+
+
+# ----------------------------------------------------------- knowledge graph
+
+class FactReq(BaseModel):
+    kind: str
+    source: str
+    subject: str | None = None
+    label: str | None = None
+    formula: str | None = None
+    smiles: str | None = None
+    type: str | None = None
+    name: str | None = None
+    inputs: list[str] | None = None
+    yield_: float | None = Field(None, alias="yield")
+    yieldBasis: str | None = None
+    conditions: str | None = None
+    processKind: str | None = None
+    technique: str | None = None
+    peaks: str | None = None
+    method: str | None = None
+    detail: str | None = None
+    key: str | None = None
+    value: str | float | None = None
+
+
+class PubchemReq(BaseModel):
+    query: str
+
+
+@app.get("/api/kg/search")
+def api_kg_search(q: str, types: str | None = None, limit: int = 20, mechanism: str | None = None,
+                  formulaOnly: bool = False):
+    return knowledge.search(q, types.split(",") if types else None, min(max(limit, 1), 60),
+                            mechanism, formulaOnly)
+
+
+@app.get("/api/kg/node")
+def api_kg_node(id: str):
+    try:
+        return knowledge.node_detail(id)
+    except ValueError as e:
+        raise _bad(e)
+
+
+@app.get("/api/kg/graph")
+def api_kg_graph(id: str, depth: int = 1):
+    try:
+        return knowledge.neighbourhood(id, min(max(depth, 1), 2))
+    except ValueError as e:
+        raise _bad(e)
+
+
+@app.get("/api/kg/stats")
+def api_kg_stats():
+    return knowledge.stats()
+
+
+@app.get("/api/kg/ontology")
+def api_kg_ontology():
+    return ontology.describe()
+
+
+@app.get("/api/kg/ontology.ttl")
+def api_kg_ontology_ttl():
+    return PlainTextResponse(ontology.turtle(), media_type="text/turtle",
+                             headers={"Content-Disposition": 'attachment; filename="chemsim-ontology.ttl"'})
+
+
+@app.get("/api/kg/export.jsonld")
+def api_kg_export_jsonld(scope: str = "all"):
+    return JSONResponse(knowledge.export_jsonld(scope), media_type="application/ld+json",
+                        headers={"Content-Disposition": f'attachment; filename="chemsim-kg-{scope}.jsonld"'})
+
+
+@app.get("/api/kg/export.ttl")
+def api_kg_export_ttl(scope: str = "all"):
+    return PlainTextResponse(knowledge.export_turtle(scope), media_type="text/turtle",
+                             headers={"Content-Disposition": f'attachment; filename="chemsim-kg-{scope}.ttl"'})
+
+
+@app.post("/api/kg/import")
+async def api_kg_import(request: Request, name: str | None = None):
+    try:
+        doc = await request.json()
+        return knowledge.import_bundle(doc, name)
+    except ValueError as e:
+        raise _bad(e)
+
+
+@app.post("/api/kg/fact")
+def api_kg_fact(req: FactReq):
+    try:
+        return knowledge.add_fact(req.model_dump(by_alias=True))
+    except ValueError as e:
+        raise _bad(e)
+
+
+@app.post("/api/kg/pubchem")
+def api_kg_pubchem(req: PubchemReq):
+    try:
+        return knowledge.pubchem_import(req.query)
+    except ValueError as e:
+        raise _bad(e)
+    except Exception as e:
+        raise HTTPException(status_code=502, detail=f"PubChem lookup failed: {e}")
 
 
 # ------------------------------------------------------------------- static

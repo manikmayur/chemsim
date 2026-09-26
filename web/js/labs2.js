@@ -77,7 +77,7 @@ async function initSolutions() {
         titrantConc_M: +$("titTitrant").value });
       ChemCharts.lineChart($("titChart"), {
         x: r.curve.map(p => p.vol_mL),
-        series: [{ name: "pH", values: r.curve.map(p => p.pH), color: "#3987e5" }],
+        series: [{ name: "pH", values: r.curve.map(p => p.pH), color: "#2f6db5" }],
         xLabel: "titrant added (mL)",
       });
       $("titNote").textContent =
@@ -132,8 +132,41 @@ function initRxnLab() {
   ];
   const psel = $("icePreset");
   PRESETS.forEach((p, i) => psel.add(new Option(p.name, i)));
+  psel.add(new Option("Custom reaction — search & balance…", "custom"));
+  ChemPicker.attach($("iceEq"), { mode: "equation", placeholder: "search to add species…" });
+  let custom = null;
+
+  async function buildCustom() {
+    try {
+      const bal = await api.post("/api/stoich/balance", { equation: $("iceEq").value });
+      if (bal.underdetermined)
+        throw new Error("This equation mixes " + bal.independent.length + " independent reactions (" +
+          bal.independent.map(r => r.balanced).join(" ; ") + "). An equilibrium needs one reaction — enter one of these.");
+      const coeffs = {}, init = {};
+      bal.reactants.forEach(r => { coeffs[r.formula] = -r.coefficient; init[r.formula] = 1; });
+      bal.products.forEach(p => { coeffs[p.formula] = p.coefficient; init[p.formula] = 0; });
+      custom = { name: bal.balanced, k: +$("iceK").value || 1, coeffs, init };
+      renderInits(custom);
+      runIce();
+    } catch (e) { showError($("iceReadouts"), e); }
+  }
+  $("iceBuild").onclick = buildCustom;
+  const presetOf = () => psel.value === "custom" ? custom : PRESETS[+psel.value];
+
+  function renderInits(p) {
+    $("iceInits").innerHTML = Object.keys(p.coeffs).map(s => `
+      <div class="amount-row">
+        <span class="f">[${s}]₀ <span class="dim">(${p.coeffs[s] < 0 ? "reactant" : "product"})</span></span>
+        <input type="number" class="mono ice-init" data-sp="${s}" value="${p.init[s]}" min="0" step="0.05">
+      </div>`).join("");
+  }
 
   function loadPreset() {
+    $("iceCustom").hidden = psel.value !== "custom";
+    if (psel.value === "custom") {
+      if (custom) renderInits(custom); else { $("iceInits").innerHTML = ""; buildCustom(); }
+      return;
+    }
     const p = PRESETS[+psel.value];
     $("iceK").value = p.k;
     $("iceInits").innerHTML = Object.keys(p.coeffs).map(s => `
@@ -144,7 +177,8 @@ function initRxnLab() {
   }
 
   async function runIce() {
-    const p = PRESETS[+psel.value];
+    const p = presetOf();
+    if (!p) return;
     const init = {};
     document.querySelectorAll(".ice-init").forEach(i => init[i.dataset.sp] = +i.value || 0);
     try {
@@ -157,8 +191,8 @@ function initRxnLab() {
       ]);
       const items = [];
       for (const s of Object.keys(p.coeffs)) {
-        items.push({ label: s + " ₀", value: r.initial[s], color: "#38404f" });
-        items.push({ label: s + " eq", value: r.equilibrium[s], color: p.coeffs[s] < 0 ? "#e66767" : "#199e70" });
+        items.push({ label: s + " ₀", value: r.initial[s], color: "#b8ab95" });
+        items.push({ label: s + " eq", value: r.equilibrium[s], color: p.coeffs[s] < 0 ? "#c24b4b" : "#157a57" });
       }
       ChemCharts.barChart($("iceChart"), { items, xLabel: "mol/L" });
     } catch (e) { showError($("iceReadouts"), e); }
@@ -169,7 +203,7 @@ function initRxnLab() {
       const r = await api.post("/api/rxnlab/integrated", {
         order: +$("rlOrder").value, k: +$("rlK").value, A0: +$("rlA0").value, t_end: +$("rlT").value });
       ChemCharts.lineChart($("rlChart"), {
-        x: r.time, series: [{ name: "[A]", values: r.concentration, color: "#3987e5" }], xLabel: "t",
+        x: r.time, series: [{ name: "[A]", values: r.concentration, color: "#2f6db5" }], xLabel: "t",
       });
       $("rlNote").textContent = `${r.integratedLaw}  ·  t½ = ${r.halfLife}` +
         (r.halfLifeConstant ? " (constant — the signature of 1st order)" :
@@ -184,7 +218,7 @@ function initRxnLab() {
       const r = await api.post("/api/rxnlab/arrhenius", {
         Ea_kJ: +$("arrEa").value, A: Math.pow(10, +$("arrA").value), T_lo: 250, T_hi: 1500 });
       ChemCharts.lineChart($("arrChart"), {
-        x: r.temperature, series: [{ name: "k", values: r.k.map(v => Math.log10(Math.max(v, 1e-30))), color: "#c98500" }],
+        x: r.temperature, series: [{ name: "k", values: r.k.map(v => Math.log10(Math.max(v, 1e-30))), color: "#a86b00" }],
         xLabel: "T (K)",
       });
       $("arrNote").textContent = `y-axis: log₁₀k · ${r.slope_note} · rule of thumb: near room temperature, +10 °C ≈ ×2–3 rate`;
@@ -204,8 +238,8 @@ function initRxnLab() {
       ChemCharts.lineChart($("epChart"), {
         x: r1.curve.map(p => p.x),
         series: [
-          { name: "uncatalyzed", values: r1.curve.map(p => p.E), color: "#e66767" },
-          { name: "catalyzed", values: r2.curve.map(p => p.E), color: "#199e70" },
+          { name: "uncatalyzed", values: r1.curve.map(p => p.E), color: "#c24b4b" },
+          { name: "catalyzed", values: r2.curve.map(p => p.E), color: "#157a57" },
         ],
         xLabel: "reaction coordinate",
       });
@@ -466,7 +500,7 @@ async function initNuclear() {
       readouts($("nucReadouts"), rows);
       ChemCharts.lineChart($("nucChart"), {
         x: r.curve.map(p => p.t),
-        series: [{ name: "N(t)", values: r.curve.map(p => p.N), color: "#199e70" }],
+        series: [{ name: "N(t)", values: r.curve.map(p => p.N), color: "#157a57" }],
         xLabel: `t (${r.curveUnit})`,
       });
       const md = r.modeDetail;
@@ -501,7 +535,7 @@ async function initNuclear() {
     const withEn = els.filter(x => x.electronegativity != null);
     ChemCharts.barChart($("elChart"), {
       items: withEn.map(x => ({ label: x.symbol, value: x.electronegativity,
-        color: x.symbol === eSel.value ? "#c98500" : "#3987e5" })),
+        color: x.symbol === eSel.value ? "#a86b00" : "#2f6db5" })),
       maxItems: 40, xLabel: "Pauling χ",
     });
   }
@@ -516,7 +550,17 @@ async function initNuclear() {
 async function initCrystals() {
   const lib = await api.get("/api/crystals/library");
   const mSel = $("cryMetal");
-  lib.metals.forEach(m => mSel.add(new Option(`${m.name} — ${lib.structures.find(s => s.id === m.structure).name.split("(")[0]}`, m.id)));
+  const groups = [
+    ["CUBIC METALS & COVALENT", lib.metals.filter(m => m.structure !== "hcp")],
+    ["HEXAGONAL CLOSE-PACKED", lib.metals.filter(m => m.structure === "hcp")],
+    ["IONIC CRYSTALS", lib.compounds],
+  ];
+  for (const [label, list] of groups) {
+    const og = document.createElement("optgroup"); og.label = label;
+    list.forEach(m => og.appendChild(new Option(
+      m.typeName ? `${m.id} — ${m.name}` : `${m.name} — ${lib.structures.find(s => s.id === m.structure).name.split("(")[0].trim()}`, m.id)));
+    mSel.appendChild(og);
+  }
   const rrC = $("rrCat"), rrA = $("rrAn");
   for (const ion of Object.keys(lib.ions)) {
     if (ion.includes("-")) rrA.add(new Option(ion, ion));
@@ -524,10 +568,14 @@ async function initCrystals() {
   }
   rrC.value = "Na+"; rrA.value = "Cl-";
 
-  function metalDef() { return lib.metals.find(m => m.id === mSel.value); }
+  const tip = document.querySelector(".viz-tip");
+  const viewer = Crystal3D.create($("cry3d"), tip);
+  let reps = 1;
+  const defOf = id => lib.metals.find(m => m.id === id) || lib.compounds.find(c => c.id === id);
+  const fmtN = (v, d = 1) => v == null ? "—" : (+v).toFixed(d);
 
   async function runDensity(resetA) {
-    const m = metalDef();
+    const m = defOf(mSel.value);
     if (resetA) $("cryA").value = m.a_pm;
     const a = +$("cryA").value;
     $("cryAOut").textContent = a.toFixed(1) + " pm";
@@ -537,61 +585,124 @@ async function initCrystals() {
         ["ρ CALCULATED", r.density_calc + " g/cm³"],
         ["ρ MEASURED", r.density_measured + " g/cm³"],
         ["AGREEMENT", r.agreement_pct + " %", Math.abs(r.agreement_pct - 100) < 3 ? "pos" : "neg"],
-        ["ATOM RADIUS", r.atomicRadius_pm + " pm"],
       ]);
-      drawCell(m.structure, r);
       runBragg();
     } catch (e) { showError($("cryReadouts"), e); }
   }
 
-  function drawCell(structure, r) {
-    const s = lib.structures.find(x => x.id === structure);
-    $("cryStructName").textContent = "— " + s.name;
-    // 2.5-D cube: front face (0,0)-(160,160), back face offset (60,-45)
-    const F = [[70, 250], [230, 250], [230, 90], [70, 90]];
-    const B = F.map(([x, y]) => [x + 62, y - 46]);
-    const edge = (a, b, dash) => `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="rgba(235,240,255,.5)" stroke-width="1.6" ${dash ? 'stroke-dasharray="4 4" opacity="0.55"' : ""}/>`;
-    const atom = (x, y, rr, col) => `<circle cx="${x}" cy="${y}" r="${rr}" fill="${col}" stroke="rgba(0,0,0,.35)"/>`;
-    let svg = "";
-    // edges
-    for (let i = 0; i < 4; i++) {
-      svg += edge(F[i], F[(i + 1) % 4]);
-      svg += edge(B[i], B[(i + 1) % 4], i === 0 || i === 3);
-      svg += edge(F[i], B[i], i === 0);
-    }
-    const corners = [...F, ...B];
-    const gold = "#ffb454", blue = "#3987e5", grey = "#9aa5ad";
-    corners.forEach(([x, y]) => svg += atom(x, y, 13, grey));
-    if (structure === "bcc") {
-      const c = [(F[0][0] + B[2][0]) / 2, (F[0][1] + B[2][1]) / 2];
-      svg += atom(c[0], c[1], 15, gold);
-    }
-    if (structure === "fcc" || structure === "diamond") {
-      const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-      [mid(F[0], F[2]), mid(B[0], B[2]), mid(F[0], B[1]), mid(F[3], B[2]),
-       mid(F[0], B[3]), mid(F[1], B[2])].forEach(([x, y]) => svg += atom(x, y, 12, blue));
-    }
-    $("cryCell").innerHTML = `<svg viewBox="0 0 340 300" style="max-width:400px;display:block;margin:0 auto">${svg}</svg>`;
-    $("cryFacts").innerHTML = `
-      <div class="mech-grid">
-        <div><h4 class="subhead">ATOMS / CELL</h4><p class="mono">Z = ${s.Z}</p></div>
-        <div><h4 class="subhead">COORDINATION</h4><p class="mono">${s.coordination} nearest neighbours</p></div>
-        <div><h4 class="subhead">PACKING</h4><p class="mono">${(s.packingFraction * 100).toFixed(1)}% of space filled · ${s.relation}</p></div>
-        <div><h4 class="subhead">STACKING</h4><p>${s.layers}</p></div>
-      </div>
-      <p class="keyidea">💡 Real examples: ${s.example}. Density formula ${r.formula} — computed ${r.density_calc} vs measured ${r.density_measured} g/cm³.</p>`;
+  async function loadCell() {
+    try {
+      const cell = await api.get(`/api/crystals/cell3d/${encodeURIComponent(mSel.value)}?reps=${reps}`);
+      viewer.set(cell);
+      applyPlane();
+      $("cryStructName").textContent = "— " + (cell.structureName || "");
+      $("cryLegend").innerHTML = cell.elements.map(el =>
+        `<span class="lg"><span class="sw round" style="background:${Crystal3D.colorOf(el)}"></span>${el}
+         <span class="dim">${cell.radii_pm[el] ? (cell.kind === "metal" ? "r = " : "r(ion) = ") + cell.radii_pm[el] + " pm" : ""}</span></span>`).join("");
+      renderMeasurements(cell);
+    } catch (e) { $("cryMeasure").innerHTML = `<p class="placeholder">${e.message}</p>`; }
+  }
+
+  function row(k, v, note) { return `<tr><th>${k}</th><td class="num">${v}</td><td class="dim">${note || ""}</td></tr>`; }
+
+  function renderMeasurements(c) {
+    const m = c.measurements;
+    let rows = row("Lattice a, b, c", `${m.a_pm} · ${m.b_pm} · ${m.c_pm} pm`,
+                   c.structure === "hcp" ? `c/a = ${m.c_over_a} (ideal ${m.c_over_a_ideal})` : "cubic: a = b = c")
+      + row("Angles α, β, γ", `${m.alpha_deg}° · ${m.beta_deg}° · ${m.gamma_deg}°`, m.bravais)
+      + row("Space group", m.spaceGroup, "")
+      + row("Cell volume", `${m.volume_A3} Å³`, `${fmtN(m.volume_A3 / 1000, 4)} nm³`)
+      + row(c.kind === "metal" ? "Atoms per cell Z" : "Formula units Z", m.Z, `M = ${m.molarMass} g/mol`)
+      + row("Density (X-ray)", `${m.density_calc} g/cm³`, `measured ${m.density_measured} · ${m.density_agreement_pct} %`)
+      + row("Nearest-neighbour distance", `${m.nearestNeighbour_pm} pm`, "")
+      + m.sites.map(s => row(`Site ${s.species}: coordination`, `CN ${s.cn}`,
+          `→ ${s.neighbours.join(", ")} at ${s.d1_pm} pm; next shell ${s.d2_pm ?? "—"} pm`)).join("");
+    if (m.atomicRadius_pm != null) rows += row("Atomic (metallic) radius", `${m.atomicRadius_pm} pm`, "half the NN distance");
+    if (m.packingFraction != null) rows += row("Packing fraction", `${(m.packingFraction * 100).toFixed(1)} %`,
+      c.kind === "metal" ? "hard spheres touching at d_NN" : "Shannon ionic radii (CN 6 values)");
+    if (m.radiusRatio != null) rows += row("Radius ratio r₊/r₋", m.radiusRatio, "");
+    if (m.octahedralHole_pm) rows += row("Interstitial holes", `oct ${m.octahedralHole_pm} · tet ${m.tetrahedralHole_pm} pm`, "largest sphere that fits");
+    if (m.planarDensity_per_nm2) rows += row("Planar density",
+      Object.entries(m.planarDensity_per_nm2).map(([p, v]) => `${p} ${v}`).join(" · "), "atoms / nm²");
+    $("cryMeasure").innerHTML = `<table class="ledger measure">${rows}</table>`;
+    $("cryFacts").innerHTML = c.description ? `<p class="keyidea">${c.description}</p>` : "";
+  }
+
+  async function runXrd() {
+    const lam = +$("cryLam").value;
+    try {
+      const x = await api.get(`/api/crystals/xrd/${encodeURIComponent(mSel.value)}?wavelength_pm=${lam}`);
+      $("cryXrdLam").textContent = `λ = ${lam} pm` + (Math.abs(lam - 154) < 2 ? " (Cu Kα)" : Math.abs(lam - 71) < 2 ? " (Mo Kα)" : "");
+      ChemCharts.stickChart($("cryXrd"), {
+        peaks: x.peaks.map(p => ({ x: p.twoTheta, I: p.relIntensity / 100, label: `(${p.hkl})`,
+                                  tip: `(${p.hkl}) · d = ${p.d_pm} pm · I = ${p.relIntensity} · m = ${p.multiplicity}` })),
+        xLabel: "2θ (°)", xMin: 10, xMax: 120, color: "#9a3412", labelCount: 8, xUnit: "° 2θ" });
+      $("cryXrdNote").textContent = x.method;
+    } catch (e) { $("cryXrdNote").textContent = e.message; }
+  }
+
+  async function runPotentials() {
+    const box = $("cryPot"), charts = $("cryPotCharts");
+    try {
+      const p = await api.get(`/api/crystals/potentials/${encodeURIComponent(mSel.value)}`);
+      const parts = [];
+      if (p.morse) {
+        const mo = p.morse;
+        parts.push(`<div class="pot"><h4 class="subhead">MORSE PAIR POTENTIAL (GIRIFALCO &amp; WEIZER 1959)</h4>
+          <p class="mono">V(r) = D[e<sup>−2α(r−r₀)</sup> − 2e<sup>−α(r−r₀)</sup>] · D = ${mo.D_eV} eV · α = ${mo.alpha_invA} Å⁻¹ · r₀ = ${mo.r0_A} Å</p>
+          <table class="ledger compact">
+            <tr><th></th><th>summed over lattice</th><th>measured</th></tr>
+            <tr><td>lattice constant a</td><td class="num">${mo.a_predicted_pm} pm</td><td class="num">${mo.a_measured_pm} pm</td></tr>
+            <tr><td>cohesive energy</td><td class="num">${mo.Ecoh_predicted_eV} eV/atom</td><td class="num">${mo.Ecoh_measured_eV ?? "—"} eV/atom</td></tr>
+          </table>
+          <p class="hint">${mo.method}. r₀ (${mo.r0_A} Å) is longer than the real nearest-neighbour distance (${mo.nearestNeighbour_A} Å): the many attractive distant neighbours pull the lattice in.</p></div>`);
+      }
+      if (p.cohesive_eV != null && !p.morse) parts.push(`<div class="pot"><h4 class="subhead">COHESIVE ENERGY</h4>
+          <p class="mono">${p.cohesive_eV} eV/atom = ${p.cohesive_kJmol} kJ/mol (Kittel)</p></div>`);
+      if (p.bornLande) {
+        const b = p.bornLande;
+        parts.push(`<div class="pot"><h4 class="subhead">LATTICE ENERGY — BORN–LANDÉ</h4>
+          <p class="mono">${b.equation}</p>
+          <table class="ledger compact">
+            <tr><td>Madelung constant M</td><td class="num">${b.madelung}</td></tr>
+            <tr><td>Born exponent n</td><td class="num">${b.n_born}</td></tr>
+            <tr><td>shortest cation–anion r₀</td><td class="num">${b.r0_pm} pm</td></tr>
+            <tr><td>U (Born–Landé)</td><td class="num">${b.U_bornLande_kJmol} kJ/mol</td></tr>
+            <tr><td>U (Born–Haber, experiment)</td><td class="num">${b.U_bornHaber_kJmol ?? "—"} kJ/mol ${b.agreement_pct ? `· ${b.agreement_pct} %` : ""}</td></tr>
+          </table></div>`);
+      }
+      if (p.electrode && p.electrode.length) parts.push(`<div class="pot"><h4 class="subhead">STANDARD ELECTRODE POTENTIAL</h4>
+          ${p.electrode.map(e => `<p class="mono">${e.reaction} &nbsp; E° = ${e.E0_V >= 0 ? "+" : ""}${e.E0_V.toFixed(3)} V vs SHE</p>`).join("")}</div>`);
+      if (p.workFunction_eV != null) parts.push(`<div class="pot"><h4 class="subhead">WORK FUNCTION (SURFACE POTENTIAL BARRIER)</h4>
+          <p class="mono">Φ = ${p.workFunction_eV} eV — photons longer than ${(1239.84 / p.workFunction_eV).toFixed(0)} nm cannot eject electrons</p></div>`);
+      box.innerHTML = parts.join("") || `<p class="placeholder">No tabulated potentials for this crystal yet.</p>`;
+      charts.hidden = !p.morse;
+      if (p.morse) {
+        ChemCharts.lineChart($("cryPair"), { x: p.morse.pair.r_A,
+          series: [{ name: "V(r)", values: p.morse.pair.V_eV, color: "#2f6db5" }], xLabel: "r (Å)", yLabel: "eV" });
+        ChemCharts.lineChart($("cryLat"), { x: p.morse.lattice.a_A.map(v => +(v * 100).toFixed(1)),
+          series: [{ name: "E(a)", values: p.morse.lattice.E_eV, color: "#9a3412" }], xLabel: "a (pm)", yLabel: "eV/atom" });
+      }
+    } catch (e) { box.innerHTML = `<p class="placeholder">${e.message}</p>`; }
+  }
+
+  function applyPlane() {
+    const pl = $("cryPlane").value.trim();
+    viewer.plane($("cryPlaneShow").checked && /^\d{3}$/.test(pl) && pl !== "000" ? pl.split("").map(Number) : null);
   }
 
   async function runBragg() {
     const lam = +$("cryLam").value;
     $("cryLamOut").textContent = lam + " pm" + (Math.abs(lam - 154) < 2 ? " (Cu Kα)" : Math.abs(lam - 71) < 2 ? " (Mo Kα)" : "");
+    applyPlane();
     try {
       const r = await api.post("/api/crystals/bragg", {
         metal: mSel.value, plane: $("cryPlane").value.trim(), wavelength_pm: lam });
       readouts($("braggOut"), r.diffracts ? [
         ["d SPACING", r.d_pm + " pm"],
         ["θ", r.theta_deg + "°"],
-        ["2θ (measured)", r.twoTheta_deg + "°", "pos"],
+        ["2θ", r.twoTheta_deg + "°", r.allowed === false ? "neg" : "pos"],
+        ["REFLECTION", r.allowed === false ? "systematically absent" : "allowed", r.allowed === false ? "neg" : "pos"],
       ] : [["NO REFLECTION", "λ too long for this plane", "neg"]]);
     } catch (e) { showError($("braggOut"), e); }
   }
@@ -604,11 +715,33 @@ async function initCrystals() {
     } catch (e) { $("rrOut").innerHTML = `<span style="color:var(--danger)">${e.message}</span>`; }
   }
 
-  mSel.onchange = () => runDensity(true);
+  function seg(id, cb) {
+    $(id).addEventListener("click", e => {
+      const b = e.target.closest("button"); if (!b) return;
+      $(id).querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b));
+      cb(b.dataset.v);
+    });
+  }
+  seg("cryStyle", v => viewer.style(v));
+  seg("cryReps", v => { reps = +v; loadCell(); });
+  $("cryBonds").onchange = e => viewer.bonds(e.target.checked);
+  $("cryPlaneShow").onchange = applyPlane;
+  $("crySpin").onchange = e => viewer.spin(e.target.checked);
+  $("cryReset").onclick = () => viewer.reset();
+  $("cryKG").onclick = () => ChemKG.open("xtal:" + mSel.value);
+
+  mSel.onchange = () => {
+    const d = defOf(mSel.value);
+    $("cryA").min = Math.round(d.a_pm * 0.8); $("cryA").max = Math.round(d.a_pm * 1.2);
+    runDensity(true); loadCell(); runXrd(); runPotentials();
+  };
   $("cryA").oninput = () => runDensity(false);
-  $("cryPlane").oninput = runBragg; $("cryLam").oninput = runBragg;
+  $("cryPlane").oninput = runBragg;
+  $("cryLam").oninput = () => { runBragg(); clearTimeout(runXrd.t); runXrd.t = setTimeout(runXrd, 120); };
   rrC.onchange = runRR; rrA.onchange = runRR;
-  runDensity(true); runRR();
+  mSel.value = "Cu";
+  mSel.onchange();
+  runRR();
 }
 
 /* ============================ 14 QUAL TESTS ============================ */
@@ -657,9 +790,9 @@ async function initQualTests() {
     const W = cv.width, H = cv.height;
     const parts = [];
     function frame() {
-      ctx.fillStyle = "#0c0e13"; ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = "#ece4d4"; ctx.fillRect(0, 0, W, H);
       // burner
-      ctx.fillStyle = "#3a4150";
+      ctx.fillStyle = "#6b6153";
       ctx.fillRect(W / 2 - 14, H - 62, 28, 52);
       ctx.fillRect(W / 2 - 34, H - 12, 68, 8);
       // loop wire
@@ -687,9 +820,9 @@ async function initQualTests() {
     if (flameAnim) cancelAnimationFrame(flameAnim);
     const cv = $("qtFlame"), ctx = cv.getContext("2d");
     const W = cv.width, H = cv.height;
-    ctx.fillStyle = "#0c0e13"; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = "#ece4d4"; ctx.fillRect(0, 0, W, H);
     // test tube
-    ctx.strokeStyle = "rgba(235,240,255,.5)"; ctx.lineWidth = 3;
+    ctx.strokeStyle = "rgba(60,45,30,.5)"; ctx.lineWidth = 3;
     ctx.beginPath();
     ctx.moveTo(W / 2 - 26, 40); ctx.lineTo(W / 2 - 26, H - 70);
     ctx.arc(W / 2, H - 70, 26, Math.PI, 0, true);
@@ -710,10 +843,10 @@ async function initQualTests() {
     ctx.lineTo(W / 2 + 23, H - 150); ctx.closePath(); ctx.fill();
     ctx.globalAlpha = 1;
     // caption
-    ctx.font = "13px 'IBM Plex Mono'"; ctx.fillStyle = "#b8b2a4"; ctx.textAlign = "center";
+    ctx.font = "13px 'IBM Plex Mono'"; ctx.fillStyle = "#4f463b"; ctx.textAlign = "center";
     ctx.fillText(t.observation.slice(0, 60), W / 2, 24);
     if ((t.observation || "").match(/fizz|pop|gas|smoke|bubbl/i)) {
-      ctx.fillStyle = "rgba(255,255,255,.6)";
+      ctx.fillStyle = "rgba(60,45,30,.45)";
       for (let i = 0; i < 14; i++) {
         ctx.beginPath();
         ctx.arc(W / 2 + (Math.random() - 0.5) * 34, H - 90 - Math.random() * 60, 1.5 + Math.random() * 2.5, 0, Math.PI * 2);
@@ -743,10 +876,10 @@ async function initPTable() {
   const blockColor = { s: "#e8663c", p: "#4a90d9", d: "#e2c14a", f: "#d06fb0" };
 
   function seqColor(v, lo, hi) {
-    if (v == null) return "#3a4150";
+    if (v == null) return "#d9d0bf";
     const t = Math.max(0, Math.min(1, (v - lo) / (hi - lo)));
-    // amber sequential ramp on the dark surface
-    const c1 = [42, 52, 66], c2 = [255, 180, 84];
+    // sepia sequential ramp on the paper surface
+    const c1 = [246, 236, 214], c2 = [154, 52, 18];
     const mix = c1.map((a, i) => Math.round(a + (c2[i] - a) * t));
     return `rgb(${mix[0]},${mix[1]},${mix[2]})`;
   }
@@ -763,9 +896,9 @@ async function initPTable() {
   function textColor(bg) {
     // choose dark/light text by luminance of the tile color
     const m = bg.match(/\d+/g);
-    if (!m) return "#0a0c10";
+    if (!m) return "#2a241d";
     const [r, g, b] = m.map(Number);
-    return (0.299 * r + 0.587 * g + 0.114 * b) > 140 ? "#0a0c10" : "#f2ede2";
+    return (0.299 * r + 0.587 * g + 0.114 * b) > 140 ? "#2a241d" : "#fffcf5";
   }
 
   let selected = null;
@@ -813,8 +946,8 @@ async function initPTable() {
         `<span class="lg"><span class="sw" style="background:${c}"></span>${k}-block</span>`).join("");
     } else {
       const label = mode === "electronegativity" ? "electronegativity 0.7 → 4.0" : "ionization energy 370 → 2400 kJ/mol";
-      box.innerHTML = `<span class="lg"><span class="sw" style="background:#2a3442"></span>low</span>
-        <span class="lg"><span class="sw" style="background:#ffb454"></span>high</span>
+      box.innerHTML = `<span class="lg"><span class="sw" style="background:#f6ecd6"></span>low</span>
+        <span class="lg"><span class="sw" style="background:#9a3412"></span>high</span>
         <span class="lg dim">${label}</span>`;
     }
   }

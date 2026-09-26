@@ -3,9 +3,9 @@
    2px lines, recessive grid, legend + direct end-labels, crosshair tooltip. */
 
 const VIZ = {
-  series: ["#3987e5", "#199e70", "#c98500", "#008300", "#9085e9", "#e66767", "#d55181", "#d95926"],
-  ink: "#f2ede2", ink2: "#b8b2a4", muted: "#898781",
-  grid: "#232a38", baseline: "#38404f", surface: "#131720",
+  series: ["#2f6db5", "#157a57", "#a86b00", "#2d7a2d", "#6c5fc7", "#c24b4b", "#b8406f", "#b5501f"],
+  ink: "#2a241d", ink2: "#4f463b", muted: "#7d7263",
+  grid: "#e7decd", baseline: "#b8ab95", surface: "#fffcf5",
   font: "11px 'IBM Plex Mono', monospace",
 };
 
@@ -238,4 +238,66 @@ function barChart(canvas, opts) {
   canvas.onmouseleave = () => { tipEl.style.display = "none"; };
 }
 
-window.ChemCharts = { lineChart, barChart, VIZ, fmt };
+/* ---------------- stick spectrum ----------------
+   opts: { peaks:[{x, I (0–1), label?, tip?}], xLabel, reverseX, xMin, xMax, color, labelCount } */
+function stickChart(canvas, opts) {
+  const { ctx, W, H } = setupCanvas(canvas);
+  const padL = 18, padR = 18, padT = 22, padB = 34;
+  const pw = W - padL - padR, ph = H - padT - padB;
+  ctx.clearRect(0, 0, W, H);
+  const peaks = opts.peaks || [];
+  if (!peaks.length) return;
+  const xs = peaks.map(p => p.x);
+  let lo = opts.xMin ?? Math.min(...xs), hi = opts.xMax ?? Math.max(...xs);
+  if (hi === lo) { lo -= 1; hi += 1; }
+  const span = hi - lo; lo -= span * 0.04; hi += span * 0.04;
+  const X = v => opts.reverseX ? padL + (hi - v) / (hi - lo) * pw : padL + (v - lo) / (hi - lo) * pw;
+  const Y = I => padT + ph - Math.max(0, Math.min(1, I)) * ph;
+  const color = opts.color || VIZ.series[0];
+
+  ctx.font = VIZ.font;
+  ctx.strokeStyle = VIZ.grid; ctx.lineWidth = 1;
+  ctx.fillStyle = VIZ.muted; ctx.textAlign = "center"; ctx.textBaseline = "top";
+  const step = niceStep((hi - lo) / 6);
+  for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) {
+    const x = X(v);
+    ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + ph); ctx.stroke();
+    ctx.fillText(+v.toFixed(6), x, padT + ph + 7);
+  }
+  ctx.strokeStyle = VIZ.baseline;
+  ctx.beginPath(); ctx.moveTo(padL, padT + ph); ctx.lineTo(padL + pw, padT + ph); ctx.stroke();
+  if (opts.xLabel) { ctx.fillStyle = VIZ.muted; ctx.textAlign = "right"; ctx.fillText(opts.xLabel, padL + pw, padT + ph + 20); }
+
+  ctx.strokeStyle = color; ctx.lineWidth = 2;
+  peaks.forEach(p => {
+    const x = X(p.x);
+    ctx.beginPath(); ctx.moveTo(x, padT + ph); ctx.lineTo(x, Y(p.I ?? 1)); ctx.stroke();
+  });
+  // label the strongest few peaks
+  const n = opts.labelCount ?? 6;
+  ctx.fillStyle = VIZ.ink; ctx.textAlign = "center"; ctx.textBaseline = "bottom";
+  [...peaks].sort((a, b) => (b.I ?? 1) - (a.I ?? 1)).slice(0, n).forEach(p => {
+    if (p.label != null) ctx.fillText(p.label, X(p.x), Y(p.I ?? 1) - 3);
+  });
+
+  canvas.onmousemove = e => {
+    const r = canvas.getBoundingClientRect();
+    const mx = e.clientX - r.left;
+    let best = null, bd = 9;
+    peaks.forEach(p => { const d = Math.abs(X(p.x) - mx); if (d < bd) { bd = d; best = p; } });
+    if (!best) { tipEl.style.display = "none"; return; }
+    tipEl.innerHTML = `<div class="row"><span class="dot" style="background:${color}"></span><b>${best.x}</b>${opts.xUnit ? " " + opts.xUnit : ""}</div>${best.tip ? `<div class="t">${best.tip}</div>` : ""}`;
+    tipEl.style.display = "block";
+    tipEl.style.left = Math.min(e.clientX + 14, window.innerWidth - 300) + "px";
+    tipEl.style.top = (e.clientY + 12) + "px";
+  };
+  canvas.onmouseleave = () => { tipEl.style.display = "none"; };
+}
+
+function niceStep(raw) {
+  const p = Math.pow(10, Math.floor(Math.log10(raw)));
+  const m = raw / p;
+  return (m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10) * p;
+}
+
+window.ChemCharts = { lineChart, barChart, stickChart, VIZ, fmt };
